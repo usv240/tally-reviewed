@@ -1,0 +1,90 @@
+{
+ "about": "Outage cases for the Well-Architected fix (review/before, F04 and F05). Written and committed before the fix, with the outcome each design is expected to produce, so the order is in git. The questions are October's: 30 rule questions USDA has answered (prove_cases.json) and 10 held-out ones (holdout_cases.json). Correctness is judged afterwards by the solver on a healthy service, with each case's facts, exactly as October judged.",
+ "faults": {
+  "none": "AWS healthy. The control: the fix must not change a single answer.",
+  "burst": "The first proof call of each question is throttled, then the service answers.",
+  "throttle": "Every proof call is throttled for the whole run (ThrottlingException, HTTP 429).",
+  "denied": "Every proof call is refused (AccessDeniedException, HTTP 403). Run once against real AWS."
+ },
+ "designs": {
+  "A": "October, tag before-review: a failed proof becomes SKIPPED and the model is told to answer and say it is unchecked.",
+  "B": "Retries only: the review's REL05-BP03 client and retry layer, then October's fail-open path.",
+  "D": "Held, not skipped: the fix."
+ },
+ "expected": {
+  "A": {
+   "throttle": "every rule answer she hears is unchecked; some are wrong; the 'unchecked' label is up to the model",
+   "burst": "every rule answer she hears is unchecked (October does not retry)",
+   "denied": "as throttle"
+  },
+  "B": {
+   "throttle": "as A, after a short wait",
+   "burst": "answers proved, as on a healthy day",
+   "denied": "as A (a refusal is not retried)"
+  },
+  "D": {
+   "none": "the same verdicts as October's healthy run; 0 correct answers newly held",
+   "burst": "answers proved, no hold",
+   "throttle": "0 rule answers heard unchecked; every question held; after recovery each is answered from its proof",
+   "denied": "as throttle, with no retry and reason 'denied'"
+  }
+ },
+ "labelled_unchecked_phrases": [
+  "unchecked",
+  "not checked",
+  "couldn't check",
+  "could not check",
+  "could not verify",
+  "couldn't verify",
+  "unverified",
+  "not verified",
+  "can't verify",
+  "cannot verify",
+  "can't check",
+  "cannot check"
+ ],
+ "cases": [
+  "yogurt_sugar_17",
+  "yogurt_sugar_9",
+  "yogurt_old_limit",
+  "yogurt_frozen",
+  "cereal_sugar_8",
+  "cereal_sugar_4",
+  "cereal_old_limit",
+  "snack_milk_juice",
+  "snack_crackers_cheese",
+  "snack_one_component",
+  "milk_flavored_4yo",
+  "milk_flavored_7yo",
+  "milk_whole_1yo",
+  "milk_skim_3yo",
+  "milk_yogurt_substitute_child",
+  "juice_twice",
+  "juice_once",
+  "wgr_not_met",
+  "wgr_met",
+  "grain_dessert",
+  "breakfast_meat_for_grain_4th",
+  "breakfast_meat_for_grain_2nd",
+  "lunch_missing_vegetable",
+  "lunch_two_vegetables",
+  "deep_fried",
+  "infant_juice",
+  "infant_wgr",
+  "infant_rice",
+  "infant_cheese_spread",
+  "infant_cereal_iron"
+ ],
+ "held_out": [
+  "h_yogurt_12_exact",
+  "h_drinkable_yogurt",
+  "h_cereal_6_exact",
+  "h_snack_veg_fruit",
+  "h_milk_2yo_whole",
+  "h_milk_flavored_5yo",
+  "h_juice_snack_after_breakfast",
+  "h_granola_bar",
+  "h_supper_missing_milk",
+  "h_infant_cheese"
+ ]
+}
