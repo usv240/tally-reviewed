@@ -283,16 +283,16 @@ def get_review() -> dict:
     """
     before = _json(REVIEW_DIR / "before" / "aws-well-architected-review.json") or {}
     scores = _scores(REVIEW_DIR / "before" / "aws-well-architected-review-report.md")
-    after = _json(REVIEW_DIR / "after" / "aws-well-architected-review.json")
+    after_path = REVIEW_DIR / "after" / "aws-well-architected-review.json"
+    after = None
+    if after_path.exists() and (REVIEW_DIR / "before" / "aws-well-architected-review.json").exists():
+        import sys
+
+        sys.path.insert(0, str(ROOT))
+        from evals.review_diff import diff
+
+        after = diff(REVIEW_DIR / "before" / "aws-well-architected-review.json", after_path)
     findings = before.get("findings", [])
-    rows = {r["bp_id"]: r for r in before.get("ledger", [])}
-    changed = []
-    if after:
-        for r in after.get("ledger", []):
-            b = rows.get(r["bp_id"])
-            if b and (b["status"], b["risk_level"]) != (r["status"], r["risk_level"]):
-                changed.append({"bp_id": r["bp_id"], "before": [b["status"], b["risk_level"]],
-                                "after": [r["status"], r["risk_level"]]})
     return {
         "run_id": before.get("run_id"), "date": before.get("date"), "mode": before.get("review_mode"),
         "criticality": before.get("business_criticality"), "coverage": before.get("coverage_audit"),
@@ -305,7 +305,7 @@ def get_review() -> dict:
                                             "aws_services")} for f in findings],
         "acted_on": list(ACTED_ON),
         "remediation_plan": before.get("remediation_plan"),
-        "after": {"run_id": after.get("run_id"), "changed": changed} if after else None,
+        "after": after,
         "outage": _json(ROOT / "evals" / "outage_results.json"),
         "october_debate": (_json(ROOT / "evals" / "prove_results.json") or {}).get("agents"),
     }

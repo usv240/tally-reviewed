@@ -258,6 +258,34 @@
     var s = String(id).replace(/_/g, " ");
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
+  function renderRegraded(d) {
+    var host = document.getElementById("regraded-body");
+    if (!host) return;
+    host.textContent = "";
+    var a = d.after;
+    if (!a || !a.changes) {
+      host.appendChild(h("p", { class: "muted", text: "The second run is not saved yet." }));
+      return;
+    }
+    host.appendChild(h("p", { text: "Run 1 read " + a.before.bps + " best practices; run 2 read the " + a.after.bps
+      + " in Reliability and Operational Excellence. Of those " + a.compared + ": " + a.better + " better ("
+      + a.better_citing_this_change + " whose run-2 evidence names this change), " + a.worse + " worse, "
+      + a.reassessed + " reassessed, " + a.unchanged + " unchanged." }));
+    var rows = a.changes.filter(function (c) { return c.cites_this_change && c.direction !== "reassessed"; });
+    var table = h("table", { class: "rv-table" });
+    table.appendChild(h("thead", {}, [h("tr", {}, [h("th", { scope: "col", text: "Best practice" }),
+      h("th", { scope: "col", text: "Run 1" }), h("th", { scope: "col", text: "Run 2" })])]));
+    var body = h("tbody", {});
+    rows.forEach(function (c) {
+      body.appendChild(h("tr", {}, [h("th", { scope: "row", text: c.bp_id }),
+        h("td", { text: c.before[0] + (c.before[1] && c.before[1] !== "None" ? ", " + c.before[1] : "") }),
+        h("td", { text: c.after[0] + (c.after[1] && c.after[1] !== "None" ? ", " + c.after[1] : "") })]));
+    });
+    table.appendChild(body);
+    host.appendChild(h("div", { class: "scroll-x", tabindex: "0", role: "region", "aria-label": "Best practices that changed" }, [table]));
+    host.appendChild(h("p", { class: "muted", style: "font-size:var(--fs-2)", text: "Only rows whose run-2 evidence names something this change added are listed. The skill is an agent's judgement, so two runs also differ on rows nothing touched; those are counted above and listed in review/diff.txt in the repository." }));
+  }
+
   function renderDebate(d) {
     var deb = d.october_debate;
     var sum = $("debate-summary");
@@ -590,6 +618,7 @@
   window.getReview().then(function (d) {
     renderSaid(d);
     renderMeasured(d);
+    renderRegraded(d);
     renderDebate(d);
     var real = d.outage && d.outage.real;
     if (real && real.summary) $("real-run").textContent = "Against real AWS: " + real.summary;

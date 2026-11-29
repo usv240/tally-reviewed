@@ -48,6 +48,7 @@
     attempt: "A failed check is retried a few times, waiting a little longer each time, so a short AWS hiccup never reaches her.",
     retry: "Sends the same question again. Nothing you typed is lost.",
     measured: "Results from a test that injected each failure into both versions. Generated from a saved run, not typed by hand.",
+    regraded: "The Well-Architected Review skill, run a second time after the fix. The table shows the skill's own status for each best practice in both runs.",
     recount: "Run this from the repository root to print every number in this section from the saved results.",
     debate_concluded: "Two models argued the answer and a third decided. This is what the third one said.",
     then_solver: "Automated Reasoning checks the same answer against the rules written as logic. It is a proof, not an opinion.",
