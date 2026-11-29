@@ -9,7 +9,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-WEB = Path(__file__).resolve().parents[1] / "web"
+ROOT = Path(__file__).resolve().parents[1]
+WEB = ROOT / "web"
 NEW_PAGES = ("index.html", "review.html")
 
 
@@ -77,10 +78,27 @@ def test_held_has_its_own_badge():
 
 
 def test_the_landing_demonstration_uses_the_recorded_replies():
-    """The three replies were recorded from /api/demo/outage (fault throttle) and /api/demo/recover.
-    The held line is the one house.py writes; if that changes, the page must be re-recorded."""
+    """The before reply is October's recorded outage answer for yogurt_old_limit; the held line is
+    the one house.py writes. If either changes, the page must be re-recorded."""
     from tally.house import held_message
 
     html = (WEB / "index.html").read_text(encoding="utf-8")
     assert held_message() in html.replace("&#39;", "'")
-    assert "Yes. Yogurt credits as a meat alternate and 17 grams is under the 23 gram limit." in html
+    import json
+
+    rows = (ROOT / "evals" / "outage_runs" / "A_throttle.jsonl").read_text(encoding="utf-8").splitlines()
+    october = next(json.loads(r) for r in rows if json.loads(r)["id"] == "yogurt_old_limit")
+    assert october["answer"] in html.replace("&#39;", "'")
+
+
+def test_the_october_lane_quotes_the_measured_run():
+    """The simulator's October lane states how often October's agent labelled its outage answers and
+    how many were wrong. Both numbers must be the saved run's."""
+    import json
+    import re
+
+    js = (WEB / "review.js").read_text(encoding="utf-8")
+    m = re.search(r"labelled all (\d+) such answers, and (\d+) were wrong", js)
+    assert m, "the October lane no longer quotes the measured run"
+    s = json.loads((ROOT / "evals" / "outage_results.json").read_text(encoding="utf-8"))["runs"]["A_throttle"]["summary"]
+    assert (int(m.group(1)), int(m.group(2))) == (s["labelled_unchecked"], s["wrong_heard"])

@@ -87,16 +87,17 @@
           <button class="about" data-about="versions" data-label="As it shipped and After the fix"></button>
         </div>
         <div class="msg">
-          <p class="msg-q"><span class="msg-who">She asks</span> <span id="demo-q">Can I serve the strawberry yogurt cups as the meat alternate at snack?</span></p>
-          <!-- The three replies are real outputs, recorded on 29 November 2026 from this build:
-               POST /api/demo/outage with fault "throttle" for the yogurt case (october.she_hears and
-               reviewed.she_hears), then POST /api/demo/recover with its held token (she_hears, from
-               "Checked now" to the end of the rule; verdict INVALID). Nothing here calls the network. -->
+          <p class="msg-q"><span class="msg-who">She asks</span> <span id="demo-q">What is the sugar limit for yogurt now?</span></p>
+          <!-- The replies are recorded outputs from the outage eval, case yogurt_old_limit
+               (evals/outage_results.json): runs.A_throttle is what October's agent said with every
+               proof call throttled; runs.D_throttle is the held build, whose draft named the expired
+               23 g total-sugars limit and whose recheck came back INVALID with the rule below.
+               Nothing here calls the network. -->
           <div class="msg-layers">
             <div class="msg-layer" data-state="before" data-heading="As it shipped">
               <div class="msg-head"><span class="msg-who">Tally says</span><span class="badge low"><span class="shape" aria-hidden="true">&#x25CF;</span><span>not checked</span></span></div>
-              <p class="msg-text">Yes. Yogurt credits as a meat alternate and 17 grams is under the 23 gram limit.</p>
-              <p class="msg-cap bad"><span class="shape" aria-hidden="true">&#x2B23;</span><span>The check failed, so this went out unchecked.</span><button class="about" data-about="not_checked" data-label="not checked"></button></p>
+              <p class="msg-text">The yogurt sugar limit could not be verified right now, unverified: I had 23 g total sugars per 6 oz in mind, but please don't rely on that.</p>
+              <p class="msg-cap bad"><span class="shape" aria-hidden="true">&#x2B23;</span><span>Sent with the proof down, labelled unverified. The 23 g limit expired in October 2025.</span><button class="about" data-about="not_checked" data-label="not checked"></button></p>
             </div>
             <div class="msg-layer" data-state="held" data-heading="After the fix, while the proof cannot run">
               <div class="msg-head"><span class="msg-who">Tally says</span><span class="badge held"><span class="shape" aria-hidden="true">&#x25C6;</span><span>held</span></span></div>
@@ -107,7 +108,7 @@
             <div class="msg-layer on" data-state="after" data-heading="After the fix, once the proof runs">
               <div class="msg-head"><span class="msg-who">Tally says</span><span class="badge critical"><span class="shape" aria-hidden="true">&#x2B23;</span><span>contradicts</span></span></div>
               <p class="msg-text">Checked now, the rule says: Yogurt is creditable as a meat alternate only if it contains no more than 12 grams of added sugars per 6 ounces.</p>
-              <p class="msg-cap"><span data-after-caption>Held, then checked and delivered.</span></p>
+              <p class="msg-cap"><span data-after-caption>Held while the proof was down, then answered from the rule.</span></p>
             </div>
           </div>
         </div>
@@ -130,7 +131,7 @@
       <li><strong>Found<button class="about" data-about="found" data-label="Found"></button></strong>
         "A Bedrock or guardrail outage silently turns every rule answer unchecked, and nobody is told."<span data-fill="found"></span></li>
       <li><strong>Now<button class="about" data-about="now_measured" data-label="Now"></button></strong>
-        <span data-fill="now">A proof that cannot run holds the answer, and she hears that it is saved. The outage test that measures it is still running; its results will appear here.</span></li>
+        <span data-fill="now">During a simulated outage on USDA's 30 questions, wrong rule answers heard: 3 before, 0 after. Each held question was answered from its proof once the service was back.</span></li>
     </ul>
   </div>
 </section>

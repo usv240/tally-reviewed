@@ -371,10 +371,10 @@
       addStep(ol, t.reason === "ok" ? "ok" : "bad", "Attempt " + t.n + ": " + (REASON[t.reason] || t.reason) + (num(t.ms) !== null ? ", " + (t.ms / 1000).toFixed(1) + " s" : ""), delay);
     });
     if (o.verdict === "SKIPPED") {
-      addStep(ol, "bad", "Check failed. Answering anyway.", delay + 60);
-      heard(laneB, "SKIPPED", o.she_hears);
+      addStep(ol, "bad", "Proof not run. The tool told the agent: \"Answer as you would have, and say it is unchecked.\"", delay + 60);
+      heard(laneB, "SKIPPED", o.she_hears, "The draft, passed on unproved");
       laneB.appendChild(h("p", { class: "lane-note bad" }, [h("span", { "aria-hidden": "true", text: "⬣" }),
-        h("span", { text: "This is the answer she heard. The proof did not run." })]));
+        h("span", { text: "October's agent then answered from this draft, labelled unverified. In the measured run it labelled all 30 such answers, and 3 were wrong." })]));
       if (o.receipt) laneB.appendChild(h("p", { class: "muted", style: "font-size:var(--fs-2);margin:var(--s2) 0 0", text: "Her receipt read: \"" + o.receipt + "\"." }));
     } else {
       addStep(ol, "ok", "Checked: " + window.verdictWord(o.verdict) + ".", delay + 60);
