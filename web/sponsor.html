@@ -175,7 +175,7 @@
     var p = d.provider || {};
     document.getElementById("month-badge").textContent = d.month;
     document.getElementById("curl").textContent =
-      "curl -H \"x-api-key: tally-sandbox\" \\" + "\n  " + location.origin
+      "curl " + location.origin
       + "/api/sponsor/month?month=" + d.month;
 
     var t = d.totals || {}, c = d.claim || {};

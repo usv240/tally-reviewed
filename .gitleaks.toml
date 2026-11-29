@@ -1,0 +1,16 @@
+# Secret scanning for this repository (review/before, F02).
+# The two values below were hardcoded defaults until the Well-Architected review. Both were rotated
+# into AWS Secrets Manager and no longer work anywhere; they stay in git history, so they are listed
+# here as known and revoked rather than rewritten out of history.
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "tally-hardcoded-secret"
+description = "A Tally signing secret or sandbox key written into the code"
+regex = '''(?i)(tally[-_](sandbox|key)[-_][a-z0-9-]{4,})'''
+
+[allowlist]
+description = "Revoked October 2026 defaults, rotated after the review"
+regexes = ['''tally-sandbox-key-signing-2026''', '''tally-sandbox-2026''']

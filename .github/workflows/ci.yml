@@ -7,6 +7,19 @@ on:
   workflow_dispatch:
 
 jobs:
+  secrets:
+    # The Well-Architected review (review/before, F02, Critical) found a signing secret and an API
+    # key written in the code. Both were rotated into AWS Secrets Manager; this keeps the next one
+    # out. The two historical values are listed as revoked in .gitleaks.toml.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   tests:
     runs-on: ubuntu-latest
     steps:

@@ -21,6 +21,9 @@ EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]")
 SHAPES = set("\u2b23\u25c6\u25b2\u25cf\u25a0")  # the status glyphs, deliberate
 SUFFIXES = {".py", ".js", ".css", ".html", ".md", ".json", ".yaml", ".yml", ".sh", ".svg", ".txt"}
 SKIP = {".git", "__pycache__", ".venv", "node_modules", ".ruff_cache", ".pytest_cache"}
+# The Well-Architected Review skill's own output is evidence: it is committed exactly as the skill
+# wrote it, punctuation included, and never edited to fit this house style.
+EVIDENCE = {"review"}
 
 
 def main() -> int:
@@ -29,7 +32,8 @@ def main() -> int:
     for path in root.rglob("*"):
         if path.suffix.lower() not in SUFFIXES or not path.is_file():
             continue
-        if any(part in SKIP for part in path.parts):
+        top = path.relative_to(root).parts[:1]
+        if any(part in SKIP for part in path.parts) or (top and top[0] in EVIDENCE):
             continue
         try:
             text = path.read_text(encoding="utf-8")

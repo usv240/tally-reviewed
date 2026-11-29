@@ -353,12 +353,12 @@ pattern is defined per age group, so you choose who is eating. Nothing is stored
 read, the answer is returned, the file is deleted.
 
 **The API** is on the landing page under API, with a button that mints you a key and another that calls
-every read endpoint in front of you. Read endpoints also accept the public sandbox key
-`tally-sandbox-2026`, or no key at all.
+every read endpoint in front of you. Read endpoints also work with no key at all. (Until the
+Well-Architected review, a shared sandbox key was printed here. The review rated that Critical, F02;
+it has been rotated and is no longer published.)
 
 ```bash
 curl -X POST https://dtvxrkiam6.us-east-1.awsapprunner.com/api/meals \
-  -H "x-api-key: tally-sandbox-2026" \
   -F "photo=@lunch.jpg" -F "meal_type=lunch" -F "age_groups=1-2,3-5"
 ```
 

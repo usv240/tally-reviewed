@@ -44,13 +44,39 @@ def _prove_env() -> dict:
 
 SERVICES = {
     "tally": {
-        "env": {"AWS_REGION": REGION, "TALLY_USE_AGENTCORE": "1",
+        "env": {"AWS_REGION": REGION, "TALLY_USE_AGENTCORE": "1", "TALLY_ENV": "production",
                 "TALLY_VISION_MODEL": "us.anthropic.claude-sonnet-4-6",
                 "TALLY_FAST_MODEL": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
                 **_prove_env()},
         "cpu": "1 vCPU", "memory": "2 GB",
     },
 }
+
+
+# F02 (review/before, Critical): both secrets live in AWS Secrets Manager and reach the container as
+# RuntimeEnvironmentSecrets. The app refuses to start in production without them (keys.py). Create
+# them once with deploy/secrets.py; the instance role needs secretsmanager:GetSecretValue on both.
+SECRETS = {"TALLY_KEY_SECRET": "tally/key-signing-secret", "TALLY_SANDBOX_KEY": "tally/sandbox-key"}
+
+# F01's interim step (review/before, Critical): "until then pin App Runner MaxSize to 1". Records,
+# held questions and pending meals live in one container's memory, so a second instance would hold
+# a different day. Durable state is the next step.
+SCALING_NAME = "tally-single"
+
+
+def secret_arns() -> dict:
+    sm = boto3.client("secretsmanager", region_name=REGION)
+    return {env: sm.describe_secret(SecretId=name)["ARN"] for env, name in SECRETS.items()}
+
+
+def single_instance_scaling() -> str:
+    for page in [ar.list_auto_scaling_configurations(AutoScalingConfigurationName=SCALING_NAME,
+                                                       LatestOnly=True)]:
+        for c in page.get("AutoScalingConfigurationSummaryList", []):
+            return c["AutoScalingConfigurationArn"]
+    r = ar.create_auto_scaling_configuration(AutoScalingConfigurationName=SCALING_NAME,
+                                             MinSize=1, MaxSize=1, MaxConcurrency=100)
+    return r["AutoScalingConfiguration"]["AutoScalingConfigurationArn"]
 
 
 def image_digest(repo: str, tag: str = "latest") -> str:
@@ -78,7 +104,8 @@ def source_config(image: str, spec: dict) -> dict:
         "ImageRepository": {
             "ImageIdentifier": image,
             "ImageRepositoryType": "ECR",
-            "ImageConfiguration": {"Port": "8080", "RuntimeEnvironmentVariables": spec["env"]},
+            "ImageConfiguration": {"Port": "8080", "RuntimeEnvironmentVariables": spec["env"],
+                                   "RuntimeEnvironmentSecrets": secret_arns()},
         },
         "AutoDeploymentsEnabled": False,
         "AuthenticationConfiguration": {"AccessRoleArn": ACCESS_ROLE},
@@ -112,7 +139,8 @@ def deploy(name: str, spec: dict) -> tuple[str, str]:
     if found and found["Status"] not in ("DELETED", "DELETE_FAILED"):
         arn = found["ServiceArn"]
         wait_ready(arn, name)  # cannot update a service mid-operation
-        ar.update_service(ServiceArn=arn, SourceConfiguration=source_config(image, spec))
+        ar.update_service(ServiceArn=arn, SourceConfiguration=source_config(image, spec),
+                          AutoScalingConfigurationArn=single_instance_scaling())
         print(f"  {name}: updating")
         wait_ready(arn, name)
         try:
@@ -130,6 +158,7 @@ def deploy(name: str, spec: dict) -> tuple[str, str]:
         HealthCheckConfiguration={"Protocol": "HTTP", "Path": "/api/health", "Interval": 20,
                                   "Timeout": 15, "HealthyThreshold": 1, "UnhealthyThreshold": 5},
         NetworkConfiguration={"IngressConfiguration": {"IsPubliclyAccessible": True}},
+        AutoScalingConfigurationArn=single_instance_scaling(),
         Tags=[{"Key": "project", "Value": "agents-for-humans-hackathon"}],
     )
     print(f"  {name}: creating")
