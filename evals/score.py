@@ -20,7 +20,54 @@ def load(name: str) -> dict:
     return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
 
 
+def outage() -> int:
+    """Every published number about the Well-Architected fix, from evals/outage_results.json."""
+    r = load("outage_results.json")
+    if not r:
+        print("No outage results yet: python -m evals.outage_eval --merge")
+        return 1
+    runs = r["runs"]
+
+    def s(key):
+        return (runs.get(key) or {}).get("summary") or {}
+
+    a, b, d = s("A_throttle"), s("B_throttle"), s("D_throttle")
+    n = a.get("n") or d.get("n") or 0
+    print(f"During a simulated outage (every proof call throttled), {n} USDA-answered rule questions:")
+    print(f"  {'':34} {'October':>8} {'retries':>8} {'held':>8}")
+    print(f"  {'rule answers heard unchecked':34} {a.get('heard_unchecked', '-'):>8} "
+          f"{b.get('heard_unchecked', '-'):>8} {d.get('heard_unchecked', '-'):>8}")
+    print(f"  {'  of those, said \"unchecked\"':34} {a.get('labelled_unchecked', '-'):>8} "
+          f"{b.get('labelled_unchecked', '-'):>8} {'':>8}")
+    print(f"  {'wrong rule answers heard':34} {a.get('wrong_heard', '-'):>8} "
+          f"{b.get('wrong_heard', '-'):>8} {d.get('wrong_heard', '-'):>8}")
+    print(f"  {'held, then proved on recovery':34} {'':>8} {'':>8} {d.get('held_then_proved', '-'):>8}")
+    print(f"  {'held, then told the rule instead':34} {'':>8} {'':>8} {d.get('held_then_rule_told', '-'):>8}")
+    print(f"  {'held, then asked for a fact':34} {'':>8} {'':>8} {d.get('held_then_undecided', '-'):>8}")
+    print(f"  {'held, still waiting':34} {'':>8} {'':>8} {d.get('held_still', '-'):>8}")
+    print(f"  {'most proof calls for one answer':34} {a.get('proof_calls_max', '-'):>8} "
+          f"{b.get('proof_calls_max', '-'):>8} {d.get('proof_calls_max', '-'):>8}")
+    bu = s("D_burst")
+    if bu:
+        print(f"A brief throttle (first call fails), held build: {bu['held']} of {bu['n']} held, "
+              f"{bu['proved_heard']} proved and heard")
+    dn, an = s("D_none"), s("A_none")
+    if dn and an:
+        print(f"Control, AWS healthy: held build held {dn['held']} of {dn['n']}; wrong answers heard "
+              f"{an['wrong_heard']} October, {dn['wrong_heard']} held; median {an['median_seconds']} s "
+              f"October, {dn['median_seconds']} s held")
+    real = r.get("real") or {}
+    if real:
+        print(f"Genuine AWS error: {real.get('summary')}")
+    logs = load("lambda_logs.json")
+    if logs:
+        print(f"The public Lambda's own logs: {logs.get('summary')}")
+    return 0
+
+
 def main() -> int:
+    if "--outage" in sys.argv:
+        return outage()
     r = load("prove_results.json")
     s = r.get("solver") or {}
     if s:
