@@ -88,6 +88,25 @@ in the second run, the residual October measured with the tool.
 Told to say "unchecked", the model did so 30 times of 30 in one run and 27 in the other, and wrong
 answers still reached her both times. A label is not a check.
 
+### The review, run again
+
+The same skill on Reliability and Operational Excellence, 91 of 91 best practices, with `review/before/`
+kept out of its evidence ([`review/after/`](review/after/)). `python -m evals.review_diff`:
+
+| Best practice | Run 1 | Run 2 |
+|---|---|---|
+| REL05-BP01 Graceful degradation | Partially Implemented, Medium | **Implemented** |
+| REL06-BP03, REL11-BP06, OPS06-BP01 Alerting | Not Implemented, High | Partially Implemented |
+| OPS02-BP01 Key performance indicators | Not Implemented, High | Partially Implemented, Medium |
+| OPS01-BP03, REL05-BP05, REL04-BP01, REL05-BP02, REL06-BP01 | High | Medium |
+| REL05-BP06 Stateless services | Not Implemented, Critical | Partially Implemented, Critical |
+
+The alerting rows stay Partially Implemented because the alarm email was still unconfirmed when run 2
+looked, and there are no runbooks yet. Run 2 started at `cc77cd2`, before the model-client timeouts
+landed. One instance is an interim step, so REL05-BP06 stays Critical, and capacity planning (REL07-BP01)
+moved to High, the trade the review predicted. Across all 91 rows: 32 better (19 citing this change),
+5 worse, 5 reassessed, 49 unchanged; the full list is in [`review/diff.txt`](review/diff.txt).
+
 **What stays the same:** the solver, the policy, the rulebook, the allergy rules and the claim
 arithmetic. Held questions live in the same in-memory store as everything else, so they last until
 the container restarts; a durable store is F01, the next step.
