@@ -99,7 +99,30 @@ class DemoService:
                 ))
 
     # driving -----------------------------------------------------------------
+    def recheck_held(self, held_id: str | None = None, everything: bool = False) -> list[dict]:
+        """Recheck held questions with the lock released around the proof call (review F05)."""
+        from tally.recheck import recheck
+
+        done: list[dict] = []
+        while True:
+            out = recheck(self, held_id)
+            if out is None:
+                break
+            done.append(out)
+            if held_id or not everything or out.get("status") == "held":
+                break
+        return done
+
+    def _next_is_evening(self, step_id: str | None) -> bool:
+        steps = self.sc["steps"]
+        nxt = (next((s for s in steps if s["id"] == step_id), None) if step_id
+               else next((s for s in steps if s["id"] not in self.done), None))
+        return bool(nxt and nxt.get("kind") == "evening")
+
     def step(self, step_id: str | None = None) -> dict:
+        # Held questions first, outside the lock: one before a daytime step, all before the evening
+        # summary, so the summary names only what is still waiting.
+        self.recheck_held(everything=self._next_is_evening(step_id))
         with self.lock:
             steps = self.sc["steps"]
             remaining = [s for s in steps if s["id"] not in self.done]
@@ -141,6 +164,7 @@ class DemoService:
 
     def ask(self, text: str, prove: bool | None = None) -> dict:
         """One question to the Day agent. `prove=False` is the agent as it was before the tool."""
+        self.recheck_held()
         with self.lock:
             runtime.configure(self.rt)
             from tally.agents.graph import ask
@@ -154,9 +178,23 @@ class DemoService:
             runtime.configure(self.rt)
             from tally.tools.prove import prove_answer
 
+            # Each direct call is its own turn, so an earlier hold of the same question is retried
+            # rather than returned as still held.
+            self.rt.turn += 1
             out = prove_answer(question, answer, facts, meal_id)
             p = next((x for x in self.rt.store.list_proofs() if x.id == out.get("proof_id")), None)
             return {**out, "proof": self.proof_json(p) if p else None}
+
+    def held(self, held_id: str) -> dict:
+        """A held question as the API shows it. Reading never rechecks."""
+        with self.lock:
+            h = self.rt.store.held.get(held_id)
+            if h is None:
+                raise KeyError(held_id)
+            p = next((x for x in self.rt.store.list_proofs() if x.id == h.resolved_proof_id), None)
+            return {"held_id": h.id, "status": h.status, "question": h.question, "reason": h.reason,
+                    "attempts": h.attempts, "at": h.at.isoformat(), "said": h.delivered or None,
+                    "proof": self.proof_json(p) if p else None}
 
     def substitute(self, meal_id: str, child_id: str, food: str, component: str) -> dict:
         with self.lock:

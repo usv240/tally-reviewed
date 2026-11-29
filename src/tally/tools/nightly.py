@@ -237,6 +237,14 @@ def build_digest() -> dict:
         spoken_parts.append(f"{len(tonight)} question" + ("s" if len(tonight) != 1 else ""))
     if compliance:
         spoken_parts.append(compliance[0].label.lower() + " due")
+    # Rule questions whose proof could not run today and could not be checked since. They are named,
+    # so a held question never disappears into the night.
+    from tally.recheck import still_held
+
+    waiting = still_held(r.store)
+    if waiting:
+        spoken_parts.append("Still saved for checking: " + "; ".join(
+            f'"{h.question}" from {h.at.strftime('%H:%M')}' for h in waiting[:3]))
     line = ". ".join(spoken_parts) + "." if spoken_parts else "Nothing needs you tonight."
 
     r.emit("digest_built", notes=len(notes), questions=len(tonight), deferred=len(later),
@@ -248,6 +256,7 @@ def build_digest() -> dict:
                       for q in tonight],
         "deferred": [{"id": q.id, "text": q.text} for q in later],
         "compliance": [{"id": c.id, "label": c.label, "status": c.status} for c in compliance],
+        "held": [{"id": h.id, "question": h.question, "reason": h.reason} for h in waiting],
         "spoken": line,
     }
 
