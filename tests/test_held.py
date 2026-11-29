@@ -493,3 +493,10 @@ def test_model_clients_have_explicit_timeouts():
     c = models.client_config()
     assert c.read_timeout == models.MODEL_READ_TIMEOUT_S and c.connect_timeout == models.MODEL_CONNECT_TIMEOUT_S
     assert c.retries["mode"] == "standard" and c.retries["total_max_attempts"] == models.MODEL_MAX_ATTEMPTS
+
+
+def test_review_diff_of_a_run_against_itself_is_empty():
+    from evals.review_diff import BEFORE, diff
+
+    out = diff(BEFORE, BEFORE)
+    assert out["compared"] == 261 and out["changes"] == []

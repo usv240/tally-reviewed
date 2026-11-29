@@ -1,0 +1,46 @@
+run 1 20261129T172244Z-t7q2 (full, 261 best practices)
+run 2 20261129T212944Z-r8m2 (pillar-scoped, 91 best practices)
+compared 91: 32 better (19 whose run-2 evidence cites this change), 5 worse, 5 reassessed, 49 unchanged; 170 not in run 2's scope
+ *better     OPS01-BP01   Partially Implemented, High  ->  Partially Implemented, Medium
+ *better     OPS01-BP03   Partially Implemented, High  ->  Partially Implemented, Medium
+ *better     OPS02-BP01   Not Implemented, High  ->  Partially Implemented, Medium
+  better     OPS02-BP03   Not Implemented, Medium  ->  Partially Implemented, Medium
+  better     OPS02-BP05   Not Implemented, High  ->  Not Implemented, Medium
+  better     OPS03-BP01   Partially Implemented, High  ->  Partially Implemented, Medium
+  reassessed OPS03-BP03   Partially Implemented, High  ->  Cannot Determine, None
+ *worse      OPS04-BP01   Partially Implemented, High  ->  Not Implemented, High
+  better     OPS04-BP03   Partially Implemented, High  ->  Partially Implemented, Medium
+  worse      OPS05-BP01   Partially Implemented, Medium  ->  Partially Implemented, High
+  better     OPS05-BP04   Not Implemented, High  ->  Partially Implemented, High
+ *better     OPS06-BP01   Not Implemented, High  ->  Partially Implemented, High
+  worse      OPS06-BP03   Not Implemented, Medium  ->  Not Implemented, High
+  better     OPS07-BP01   Not Implemented, High  ->  Partially Implemented, Medium
+ *better     REL01-BP01   Not Implemented, Medium  ->  Partially Implemented, High
+ *better     REL01-BP03   Not Implemented, Medium  ->  Partially Implemented, Medium
+ *reassessed REL01-BP04   Cannot Determine, None  ->  Partially Implemented, High
+ *reassessed REL01-BP06   Cannot Determine, None  ->  Not Implemented, High
+ *better     REL03-BP01   Partially Implemented, Critical  ->  Partially Implemented, High
+ *better     REL04-BP01   Partially Implemented, High  ->  Partially Implemented, Medium
+  better     REL04-BP02   Partially Implemented, High  ->  Partially Implemented, Medium
+ *reassessed REL04-BP03   Not Applicable, None  ->  Partially Implemented, Low
+ *better     REL05-BP01   Partially Implemented, Medium  ->  Implemented, None
+ *better     REL05-BP02   Partially Implemented, High  ->  Partially Implemented, Medium
+ *better     REL05-BP05   Partially Implemented, High  ->  Partially Implemented, Medium
+ *better     REL05-BP06   Not Implemented, Critical  ->  Partially Implemented, Critical
+ *better     REL06-BP01   Partially Implemented, High  ->  Partially Implemented, Medium
+ *better     REL06-BP03   Not Implemented, High  ->  Partially Implemented, High
+  better     REL06-BP04   Not Implemented, Medium  ->  Partially Implemented, Medium
+ *better     REL06-BP06   Not Implemented, High  ->  Partially Implemented, Medium
+  worse      REL06-BP07   Partially Implemented, Medium  ->  Not Implemented, Medium
+ *worse      REL07-BP01   Partially Implemented, Medium  ->  Partially Implemented, High
+ *reassessed REL07-BP04   Not Implemented, Medium  ->  Cannot Determine, None
+  better     REL08-BP02   Partially Implemented, High  ->  Partially Implemented, Medium
+ *better     REL08-BP03   Not Implemented, High  ->  Partially Implemented, Medium
+  better     REL09-BP01   Not Implemented, Critical  ->  Partially Implemented, Critical
+  better     REL09-BP04   Not Implemented, High  ->  Not Implemented, Medium
+  better     REL10-BP03   Not Implemented, High  ->  Partially Implemented, Medium
+ *better     REL11-BP06   Not Implemented, High  ->  Partially Implemented, High
+ *better     REL12-BP02   Not Implemented, Medium  ->  Partially Implemented, Medium
+ *better     REL12-BP04   Not Implemented, Medium  ->  Partially Implemented, Medium
+  better     REL13-BP04   Not Implemented, High  ->  Not Implemented, Medium
+* run 2's evidence line cites something this change added
