@@ -29,15 +29,38 @@ PREFIX = "ta"
 TTL_SECONDS = 24 * 60 * 60
 SIG_CHARS = 16
 
-# A real deployment sets this. The default keeps the demo self-contained, and it is not protecting
-# anything: see the module docstring for why that is the honest position rather than a shortcut.
+# The Well-Architected review (review/before, F02, Critical) found the signing secret hardcoded
+# here, unset on the live service, and in public git history. It is now read from the environment
+# only. In production (TALLY_ENV=production, set by deploy/apprunner.py) the value comes from AWS
+# Secrets Manager through App Runner RuntimeEnvironmentSecrets, and the app refuses to start without
+# it (see require_secrets). Anywhere else a random secret is made for the life of the process, so
+# tests and local runs need no configuration and no secret is ever written down.
 SECRET_ENV = "TALLY_KEY_SECRET"
-DEFAULT_SECRET = b"tally-sandbox-key-signing-2026"
+SANDBOX_ENV = "TALLY_SANDBOX_KEY"
+REQUIRED = (SECRET_ENV, SANDBOX_ENV)
+_PROCESS_SECRET = secrets.token_bytes(32)
+
+
+def production() -> bool:
+    return os.environ.get("TALLY_ENV", "").lower() == "production"
+
+
+def require_secrets() -> None:
+    """Refuse to start in production when a secret is missing, rather than fall back to a default."""
+    missing = [name for name in REQUIRED if not os.environ.get(name)]
+    if production() and missing:
+        raise RuntimeError("refusing to start: " + ", ".join(missing) + " not set. In production these "
+                           "come from AWS Secrets Manager through App Runner RuntimeEnvironmentSecrets.")
+
+
+def sandbox_key() -> str | None:
+    """The standing key, if this deployment has one. There is no default."""
+    return os.environ.get(SANDBOX_ENV) or None
 
 
 def _secret() -> bytes:
     raw = os.environ.get(SECRET_ENV)
-    return raw.encode() if raw else DEFAULT_SECRET
+    return raw.encode() if raw else _PROCESS_SECRET
 
 
 def _sign(payload: str) -> str:

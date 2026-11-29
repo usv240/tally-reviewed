@@ -23,6 +23,7 @@ from dataclasses import asdict
 from tally import prove
 
 CFG = {"guardrail_id": os.environ["GUARDRAIL_ID"], "guardrail_version": os.environ["GUARDRAIL_VERSION"]}
+RETRY_AFTER_S = 10
 
 
 def handler(event, context):
@@ -40,7 +41,21 @@ def handler(event, context):
     if not question or not answer:
         return _reply(400, {"error": "question and answer are required", "optional": ["facts"]})
     t0 = time.time()
-    checked = prove.prove(question, answer, data.get("facts") or "", cfg=CFG)
+    try:
+        checked = prove.prove_within_budget(question, answer, data.get("facts") or "", cfg=CFG)
+    except prove.ProofUnavailable as exc:
+        # Before the Well-Architected review this was an unhandled exception: the caller got a
+        # Lambda error and could not tell a throttle from a bug. Now a proof that could not run is
+        # a 503 with Retry-After and verdict HELD, so no caller can mistake it for a pass.
+        print(json.dumps({"_aws": {"Timestamp": int(time.time() * 1000), "CloudWatchMetrics": [{
+            "Namespace": "Tally/Proof", "Dimensions": [["source"], ["source", "reason"]],
+            "Metrics": [{"Name": "ProofHeld", "Unit": "Count"}]}]},
+            "ProofHeld": 1, "source": "lambda", "reason": exc.reason}))
+        return _reply(503, {"verdict": "HELD", "reason": exc.reason, "retry_after_s": RETRY_AFTER_S,
+                            "attempts": exc.attempts,
+                            "summary": "The proof could not run, so this answer is not proved. Hold it "
+                                       "and try again after retry_after_s."},
+                      {"retry-after": str(RETRY_AFTER_S)})
     out = asdict(checked)
     out["summary"] = checked.summary()
     out["latency_ms"] = int((time.time() - t0) * 1000)
@@ -48,7 +63,8 @@ def handler(event, context):
     return _reply(200, out)
 
 
-def _reply(status: int, body: dict) -> dict:
+def _reply(status: int, body: dict, headers: dict | None = None) -> dict:
     # No CORS headers here: the Function URL adds them from template.yaml, and a browser that sees
     # the header twice refuses the response. The first prove.html did exactly that.
-    return {"statusCode": status, "headers": {"content-type": "application/json"}, "body": json.dumps(body)}
+    return {"statusCode": status, "headers": {"content-type": "application/json", **(headers or {})},
+            "body": json.dumps(body)}

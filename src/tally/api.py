@@ -13,15 +13,18 @@ import os
 import tempfile
 from pathlib import Path
 
-from fastapi import Body, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi import Body, Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from tally import keys, observability
+from tally import demo, keys, observability
+from tally.limits import limited
 from tally.service import service
 
-SANDBOX_KEY = os.environ.get("TALLY_SANDBOX_KEY", "tally-sandbox-2026")
+# F02: no secret has a default any more. In production the app refuses to start without them.
+keys.require_secrets()
+SANDBOX_KEY = keys.sandbox_key()
 ROOT = Path(__file__).resolve().parents[2]
 WEB_DIR = ROOT / "web"
 PLATES_DIR = ROOT / "data" / "plates"
@@ -51,15 +54,14 @@ def check_key(x_api_key: str | None) -> None:
     a demo. What a key adds is that the path is real. A minted key is signed rather than stored, so
     one that was not issued here fails, and the failure says which of those things went wrong.
     """
-    if not x_api_key or x_api_key == SANDBOX_KEY:
+    if not x_api_key or (SANDBOX_KEY and x_api_key == SANDBOX_KEY):
         return
     if keys.valid(x_api_key):
         return
     raise HTTPException(status_code=401, detail={
         "error": "unknown api key",
         "reason": keys.why_invalid(x_api_key),
-        "hint": "generate one at POST /api/keys, use the standing key "
-                f"{SANDBOX_KEY}, or omit the header entirely",
+        "hint": "generate one at POST /api/keys, or omit the header entirely",
     })
 
 
@@ -83,9 +85,12 @@ def new_key() -> dict:
 @app.get("/api/health", tags=["ops"])
 def health() -> dict:
     s = service.state()
+    held = service.rt.store.list_held("held") + service.rt.store.list_held("checking")
     return {"ok": True, "now": s["now"], "headline": s["headline"],
             "meals": s["counts"]["logged"], "steps_done": sum(1 for x in s["steps"] if x["done"]),
-            "tracing": observability.status()}
+            "tracing": observability.status(),
+            "proof": {"held_outstanding": len(held),
+                      "oldest_held": held[0].at.isoformat() if held else None}}
 
 @app.get("/api/state", tags=["read"])
 def get_state(x_api_key: str | None = Header(default=None)) -> dict:
@@ -148,6 +153,10 @@ async def post_meal(photo: UploadFile = File(...), meal_type: str = Form(default
         if not groups.strip() and not service.rt.store.present_ids(service.rt.now().date()):
             groups, assumed = "1-2,3-5", True
         out = log_plate(path, meal_type, "", groups)
+        if out.get("status") == "pending_read":
+            # Bedrock could not read the photo. Not a 500: the meal is kept and she is asked what is
+            # on the plate, so the allergy check still runs (review/before, F05).
+            return JSONResponse(status_code=202, content=out)
         if assumed:
             out.setdefault("flags", []).append(
                 "Nobody is signed in, so this was judged for a mixed group of one to two and three "
@@ -197,8 +206,8 @@ def sponsor_month(month: str = Query(default=""),
     check_key(x_api_key)
     return service.sponsor_month(month or None)
 
-@app.post("/api/prove", tags=["write"])
-def post_prove(body: dict = Body(...), x_api_key: str | None = Header(default=None)) -> dict:
+@app.post("/api/prove", tags=["write"], dependencies=[Depends(limited)])
+def post_prove(body: dict = Body(...), x_api_key: str | None = Header(default=None)):
     """Prove an answer about the meal pattern against the regulation. The one tool, over HTTP.
 
     Send a question and a draft answer and get back VALID, INVALID with the rule it breaks,
@@ -212,7 +221,57 @@ def post_prove(body: dict = Body(...), x_api_key: str | None = Header(default=No
     question, answer = (body.get("question") or "").strip(), (body.get("answer") or "").strip()
     if not question or not answer:
         raise HTTPException(status_code=400, detail="question and answer are required")
-    return service.prove(question, answer, body.get("facts") or "", body.get("meal_id") or "")
+    out = service.prove(question, answer, body.get("facts") or "", body.get("meal_id") or "")
+    if out.get("verdict") == "HELD":
+        # The proof could not run. Not a pass: HTTP 503 with Retry-After, and the held id to poll.
+        return JSONResponse(status_code=503, headers={"Retry-After": "10"},
+                            content={**out, "retry_after_s": 10, "poll": f"/api/held/{out['held_id']}"})
+    return out
+
+
+@app.get("/api/held/{held_id}", tags=["read"])
+def get_held(held_id: str) -> dict:
+    """A held question: still waiting, or what she was told once it was proved. Reading never rechecks."""
+    try:
+        return service.held(held_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="no such held question") from exc
+
+
+@app.post("/api/held/{held_id}/recheck", tags=["write"], dependencies=[Depends(limited)])
+def post_recheck(held_id: str) -> dict:
+    """Try the proof for one held question again now, with the service lock released around it."""
+    if held_id not in service.rt.store.held:
+        raise HTTPException(status_code=404, detail="no such held question")
+    service.recheck_held(held_id)
+    return service.held(held_id)
+
+
+@app.post("/api/demo/outage", tags=["demo"], dependencies=[Depends(limited)])
+def post_demo_outage(body: dict = Body(...)) -> dict:
+    """Your own question, under a fault you choose, through the October build and the reviewed one.
+
+    Body: {"question", "answer", "facts", "fault": none|burst|throttle|unavailable|timeout|denied|slow}.
+    The fault is injected in Tally's own code; AWS itself is running normally. With "none" both
+    builds call the real proof service. Nothing here touches the provider's records.
+    """
+    question, answer = (body.get("question") or "").strip(), (body.get("answer") or "").strip()
+    if not question or not answer:
+        raise HTTPException(status_code=400, detail="question and answer are required")
+    try:
+        return demo.run(question[:600], answer[:600], (body.get("facts") or "")[:600],
+                        body.get("fault") or "throttle", body.get("build") or "both")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/demo/recover", tags=["demo"], dependencies=[Depends(limited)])
+def post_demo_recover(body: dict = Body(...)) -> dict:
+    """End the simulated outage for one held answer: prove it for real and say what she hears."""
+    try:
+        return demo.recover(body.get("held_token") or "")
+    except (ValueError, KeyError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 @app.post("/api/ask", tags=["demo"])
 def post_ask(body: dict = Body(...)) -> dict:
