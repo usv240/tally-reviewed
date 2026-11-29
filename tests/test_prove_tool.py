@@ -96,15 +96,18 @@ def test_switched_off_is_skipped_and_never_calls_aws(rt, monkeypatch):
     assert rt.store.list_proofs()[0].verdict == "SKIPPED"
 
 
-def test_a_service_error_degrades_to_skipped(rt, monkeypatch):
+def test_a_service_error_holds_the_answer(rt, monkeypatch):
+    """Before the Well-Architected review this test asserted the opposite: a throttled proof became
+    SKIPPED and the agent was told to answer anyway. The review's F04 and F05 found that path."""
     monkeypatch.setenv("TALLY_PROVE", "on")
-
-    def boom(*a, **k):
-        raise RuntimeError("throttled")
-    monkeypatch.setattr(prove, "prove", boom)
-    out = prove_answer(Q, "Yes.")
-    assert out["verdict"] == "SKIPPED"
-    assert any(e["kind"] == "proof_error" for e in rt.trace)
+    rt.prove_client = prove.FaultyClient(mode="throttle")
+    monkeypatch.setattr(prove, "_sleep", lambda s: None)
+    out = prove_answer(Q, "Yes, 17 grams is under the 23 gram limit.")
+    assert out["verdict"] == "HELD" and out["reason"] == "throttled"
+    held = rt.store.list_held()
+    assert len(held) == 1 and held[0].draft.startswith("Yes, 17 grams")
+    assert not rt.store.list_proofs(), "a hold is not a proof"
+    assert not any("23 gram" in s["text"] for s in rt.spoken), "the draft is never said while held"
 
 
 def test_receipt_attaches_to_a_meal(rt, monkeypatch):
