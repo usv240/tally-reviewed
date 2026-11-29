@@ -30,9 +30,11 @@ def _take(service, held_id: str | None) -> HeldQuestion | None:
         if held_id:
             h = store.held.get(held_id)
         else:
-            waiting = store.list_held("held")
+            # A question held before any draft existed has nothing to prove; it is put to her again
+            # once a model call succeeds (agents/graph.py _invite_undrafted).
+            waiting = [x for x in store.list_held("held") if x.draft]
             h = waiting[0] if waiting else None
-        if h is None or h.status != "held":
+        if h is None or h.status != "held" or not h.draft:
             return None
         h.status = "checking"
         return h

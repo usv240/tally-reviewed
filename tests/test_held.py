@@ -462,3 +462,34 @@ def test_receipt_unfiled_emits_metric(monkeypatch, capsys):
     assert ledger.file(p, "p")["filed"] is False
     lines = [json.loads(x) for x in capsys.readouterr().out.splitlines() if x.startswith('{"_aws"')]
     assert any("ReceiptUnfiled" in x for x in lines)
+
+
+def test_a_failed_model_call_holds_instead_of_500(rt, monkeypatch):
+    """F05: when the drafting model fails, the question is held with no draft, never an HTTP 500."""
+    from tally.agents import graph
+
+    class Down:
+        messages: ClassVar[list] = []
+
+        def __call__(self, text):
+            raise prove.FaultyClient().error("unavailable")
+
+    class Up(ObstinateAgent):
+        def __call__(self, text):
+            return "Fine."
+
+    monkeypatch.setitem(graph._conversations, True, Down())
+    out = graph.ask(Q, with_prove=True)
+    assert out["verdict"] == "HELD" and out["held_reason"] == "model_unavailable"
+    assert "saved your question" in out["answer"]
+    monkeypatch.setitem(graph._conversations, True, Up())
+    graph.ask("Who is here today?", with_prove=True)
+    assert any("ask me that one again" in s["text"] for s in rt.spoken)
+
+
+def test_model_clients_have_explicit_timeouts():
+    from tally.agents import models
+
+    c = models.client_config()
+    assert c.read_timeout == models.MODEL_READ_TIMEOUT_S and c.connect_timeout == models.MODEL_CONNECT_TIMEOUT_S
+    assert c.retries["mode"] == "standard" and c.retries["total_max_attempts"] == models.MODEL_MAX_ATTEMPTS

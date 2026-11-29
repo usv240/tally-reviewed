@@ -158,7 +158,15 @@ def ask(text: str, with_prove: bool | None = None) -> dict:
     r.emit("asked", text=text, prove=enabled)
     from tally.house import plain
 
-    result = agent(text)
+    try:
+        result = agent(text)
+    except Exception as exc:
+        # In a regional Bedrock incident the drafting model fails before the proof is ever called.
+        # Before the review this was an HTTP 500 from /api/ask (review/before, F05). Now the question
+        # is held with no draft, she hears the same code-written line, and the next time a model
+        # call succeeds she is asked to put the question again.
+        return _hold_undrafted(r, text, exc, enabled)
+    _invite_undrafted(r)
     answer = plain(str(result).strip())
     proofs = [p for p in r.store.list_proofs() if p.id not in before]
     verdict = proofs[-1].verdict if proofs else ("UNCHECKED" if enabled else "SKIPPED")
@@ -189,6 +197,35 @@ def ask(text: str, with_prove: bool | None = None) -> dict:
     r.say(answer, tone=tone)
     return {"question": text, "answer": answer, "prove": enabled, "verdict": verdict,
             "proof_ids": [p.id for p in proofs], "unsourced_numbers": nowhere}
+
+
+def _hold_undrafted(r, text: str, exc: Exception, enabled: bool) -> dict:
+    import uuid
+
+    from tally import observability
+    from tally import prove as prove_mod
+    from tally.house import held_message
+    from tally.models import HeldQuestion
+
+    reason = prove_mod.classify(exc)[0]
+    h = HeldQuestion(id=f"held-{uuid.uuid4().hex[:8]}", provider_id=r.store.get_provider().id, at=r.now(),
+                     question=text, draft="", reason=f"model_{reason}", turn=r.turn)
+    r.store.put_held(h)
+    r.emit("answer_held", held_id=h.id, reason=h.reason, stage="draft", error=type(exc).__name__)
+    observability.metric("ProofHeld", source=r.source, reason=h.reason)
+    answer = held_message(r.store.get_provider().language)
+    r.say(answer, tone="held")
+    return {"question": text, "answer": answer, "prove": enabled, "verdict": "HELD", "proof_ids": [],
+            "unsourced_numbers": [], "held_id": h.id, "held_reason": h.reason}
+
+
+def _invite_undrafted(r) -> None:
+    """A model call just succeeded: questions held before any draft existed can be asked again."""
+    for h in r.store.list_held("held"):
+        if not h.draft:
+            h.status, h.resolved_at = "rewrite", r.now()
+            h.delivered = f'Earlier you asked: "{h.question}" I can check answers again now; ask me that one again.'
+            r.say(h.delivered, tone="ask")
 
 
 def her_words(agent: Agent) -> list[str]:
