@@ -63,7 +63,14 @@ def log_plate(image_path: str, meal_type: str = "", replaces: str = "",
     on = now.date()
     provider = r.store.get_provider()
 
-    reading = read_plate(image_path, vocabulary=r.store.vocabulary)
+    try:
+        reading = read_plate(image_path, vocabulary=r.store.vocabulary)
+    except Exception as exc:
+        # Before the Well-Architected review a Bedrock failure here became HTTP 500 from /api/meals,
+        # and the allergy check that depends on the reading never ran (review/before, F05). Now the
+        # meal is kept as pending, she is asked what is on the plate, and the allergy check runs on
+        # what she says. The safety check degrades to her words; it never disappears.
+        return _pending_plate(image_path, meal_type, replaces, age_groups, exc)
     r.emit("plate_read", image=image_path,
            items=[{"name": i.name, "component": i.component.value, "confidence": i.confidence}
                   for i in reading.items],
@@ -220,6 +227,9 @@ def answer_open_question(question_id: str, answer: str) -> dict:
     r.emit("question_answered", question_id=question_id, answer=answer, priority=q.priority)
 
     out = {"question_id": question_id, "answer": answer, "priority": q.priority}
+    if q.meal_id and r.store.get_meal(q.meal_id).status == "pending_read":
+        out["meal"] = complete_pending_meal(q.meal_id, answer)
+        return out
     # Only questions with a topic can recur. A plate that is short a component tonight is not a
     # thing to remember; a child whose Tuesday is not on the paperwork is.
     if q.topic:
@@ -228,6 +238,105 @@ def answer_open_question(question_id: str, answer: str) -> dict:
         r.emit("answer_remembered", topic=q.topic, stored_in=stored.get("stored_in"))
         out["remembered"] = stored
     return out
+
+
+# A plate that cannot be read ------------------------------------------------------------------
+
+# Words she might use, by the component they satisfy. Deliberately plain and deterministic: this is
+# the path for when the model is unavailable, so it uses no model. Her own vocabulary comes first.
+FOOD_WORDS: dict[Component, list[str]] = {
+    Component.MILK: ["milk"],
+    Component.FRUIT: ["apple", "banana", "orange", "pear", "berries", "strawberr", "blueberr", "grape",
+                      "peach", "melon", "mango", "raisin", "fruit"],
+    Component.VEGETABLE: ["carrot", "green bean", "peas", "broccoli", "corn", "salad", "spinach",
+                          "tomato", "cucumber", "squash", "potato", "vegetable", "veggie"],
+    Component.GRAIN: ["bread", "cracker", "rice", "pasta", "cereal", "oatmeal", "oats", "porridge",
+                      "tortilla", "toast", "noodle", "muffin", "pancake", "bagel"],
+    Component.MEAT_ALT: ["peanut butter", "cheese", "yogurt", "chicken", "beef", "turkey", "egg",
+                         "beans", "fish", "tuna", "salmon", "tofu", "hummus", "pork", "lentil"],
+}
+
+
+def foods_named(text: str, vocabulary: dict[str, str] | None = None) -> tuple[list[Item], list[str]]:
+    """Turn what she said ("porridge with peanut butter and milk") into items, with no model.
+
+    Returns the items and the words it could not place, so they can be named back to her.
+    """
+    said = text.lower()
+    for phrase, product in (vocabulary or {}).items():
+        said = said.replace(phrase.lower(), product.lower())
+    items: list[Item] = []
+    taken: list[str] = []
+    for comp, words in FOOD_WORDS.items():
+        for w in sorted(words, key=len, reverse=True):
+            if w in said and not any(w in t for t in taken):
+                taken.append(w)
+                items.append(Item(name=w, component=comp, confidence=1.0, note="named by the provider"))
+    leftovers = [w for w in said.replace(",", " ").split()
+                 if len(w) > 3 and w not in {"with", "and", "some", "plus", "the", "a", "of", "cup", "glass"}
+                 and not any(w in t or t in w for t in taken)]
+    return items, leftovers
+
+
+def _pending_plate(image_path: str, meal_type: str, replaces: str, age_groups: str, exc: Exception) -> dict:
+    from tally import observability, prove
+
+    r = rt()
+    now = r.now()
+    provider = r.store.get_provider()
+    reason = prove.classify(exc)[0]
+    mt = MealType(meal_type) if meal_type else meal_type_for_time(now.hour)
+    present = sorted(r.store.present_ids(now.date()))
+    meal = Meal(id=f"meal-{uuid.uuid4().hex[:8]}", provider_id=provider.id, at=now, meal_type=mt,
+                photo_key=image_path, items=[], verdict=None, children_served=present,
+                replaces=replaces or None, status="pending_read")
+    r.store.put_meal(meal)
+    text = "I couldn't read the photo just now. What's on the plate?"
+    q = new_question(provider.id, text, now, "safety")
+    q.meal_id = meal.id
+    r.store.put_question(q)
+    r.emit("plate_unread", meal_id=meal.id, reason=reason, error=type(exc).__name__, question_id=q.id)
+    observability.metric("PlateUnread", source=r.source, reason=reason)
+    r.say(text, tone="ask")
+    return {"meal_id": meal.id, "meal_type": mt.value, "status": "pending_read", "reason": reason,
+            "question": text, "question_id": q.id, "items": [], "reimbursable": None,
+            "missing": [], "allergy_conflicts": {}, "children_served": present}
+
+
+def complete_pending_meal(meal_id: str, said: str) -> dict:
+    """Her answer to "What's on the plate?": the allergy check first, then the meal pattern."""
+    r = rt()
+    now = r.now()
+    meal = r.store.get_meal(meal_id)
+    provider = r.store.get_provider()
+    items, unplaced = foods_named(said, r.store.vocabulary)
+    allergies = {cid: r.store.get_child(cid).allergies for cid in meal.children_served}
+    conflicts = allergy_conflicts(items, allergies)
+    for cid, foods in conflicts.items():
+        child = r.store.get_child(cid)
+        text = (f"{child.first_name} has a {', '.join(child.allergies)} allergy. "
+                f"{foods[0].capitalize()} is on the plate. What is {child.first_name} having?")
+        q = new_question(provider.id, text, now, "safety",
+                         options=["Say it", f"{child.first_name} is not eating this",
+                                  f"{child.first_name} is not here"])
+        r.store.put_question(q)
+        r.emit("allergy_alert", child=cid, foods=foods, question_id=q.id)
+        r.say(text, tone="alert")
+    groups = {AgeGroup(g) for g in ("1-2", "3-5")} if not meal.children_served else _age_groups_present(now.date())
+    verdict = check_meal(items, meal.meal_type, groups, _day_context(now.date()), pantry=None)
+    meal.items, meal.verdict, meal.status = items, verdict, "recorded"
+    r.store.put_meal(meal)
+    r.emit("meal_logged", meal_id=meal.id, meal_type=meal.meal_type.value, reimbursable=verdict.reimbursable,
+           rule_version=verdict.rule_version, from_words=True, children=len(meal.children_served))
+    if not conflicts:
+        if verdict.reimbursable:
+            r.say(f"{meal.meal_type.value.capitalize()} logged from what you said.", tone="ok")
+        else:
+            r.say(verdict.smallest_fix or verdict.explanation, tone="fix")
+    if unplaced:
+        r.say("I didn't place: " + ", ".join(unplaced[:3]) + ". Tell me what those are.", tone="ask")
+    return {"meal_id": meal.id, "items": [i.name for i in items], "unplaced": unplaced,
+            "allergy_conflicts": conflicts, "reimbursable": verdict.reimbursable}
 
 
 @tool
