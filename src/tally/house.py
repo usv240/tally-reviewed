@@ -21,6 +21,27 @@ from __future__ import annotations
 import re
 import unicodedata
 
+# What she hears when a rule answer is waiting for its proof. Written here, in code, and never by
+# the model: the point of holding is that the model's words do not reach her until the regulation
+# agrees with them. No numbers and no limits, because any number here would be unproved.
+HELD = {
+    "en": ("I've saved your question, and I'll answer it once I can check it against the food "
+           "program rule, at the latest in tonight's summary."),
+    "es": ("Guardé tu pregunta y te la contesto en cuanto pueda comprobarla con la regla del "
+           "programa de alimentos, a más tardar en el resumen de esta noche."),
+}
+HELD_WITH_MEAL = {
+    "en": "Your meal is recorded. Your rule question is saved for checking.",
+    "es": "Tu comida quedó registrada. Tu pregunta sobre la regla está guardada para comprobarla.",
+}
+
+
+def held_message(language: str = "en", with_meal: bool = False) -> str:
+    text = HELD.get(language, HELD["en"])
+    if with_meal:
+        text = HELD_WITH_MEAL.get(language, HELD_WITH_MEAL["en"]) + " " + text
+    return text
+
 # Dashes a model reaches for that this house does not use, mapped to what the sentence meant. An em
 # dash is nearly always an aside, so it becomes a comma; the rest are ranges, so they become hyphens.
 _DASHES = {

@@ -21,8 +21,12 @@ than a useful trace. Nothing below can raise into the request path.
 
 from __future__ import annotations
 
+import contextlib
+import json as _json
 import logging
 import os
+import sys as _sys
+import time as _time
 
 log = logging.getLogger(__name__)
 
@@ -75,3 +79,33 @@ def setup() -> str:
 
     log.info("telemetry %s", _state)
     return _state
+
+
+# Metrics that leave the process ------------------------------------------------------------
+#
+# The Well-Architected review (review/before, F04) found that a proof failure was recorded only as
+# an in-memory trace event: "A Bedrock or guardrail outage silently turns every rule answer
+# unchecked, and nobody is told." These lines are CloudWatch Embedded Metric Format. App Runner and
+# Lambda send stdout to CloudWatch Logs, which turns each line into metrics with no client, no
+# credentials and no extra call in the request path. The alarms on them live in deploy/alarms.py.
+#
+# `source` separates a provider's real request (live) from a visitor pressing the outage simulator
+# (demo), so the alarm pages for the first and never for the second.
+
+NAMESPACE = "Tally/Proof"
+
+
+def metric(name: str, value: float = 1, unit: str = "Count", source: str = "live", **dims: str) -> dict:
+    """Print one EMF line and return it. Never raises into the request path."""
+    dimensions = {"source": source, **{k: str(v) for k, v in dims.items()}}
+    sets = [["source"]] + ([["source", *dims.keys()]] if dims else [])
+    line = {
+        "_aws": {"Timestamp": int(_time.time() * 1000),
+                 "CloudWatchMetrics": [{"Namespace": NAMESPACE, "Dimensions": sets,
+                                        "Metrics": [{"Name": name, "Unit": unit}]}]},
+        name: value,
+        **dimensions,
+    }
+    with contextlib.suppress(Exception):  # a closed stdout must not take a request down
+        print(_json.dumps(line), file=_sys.stdout, flush=True)
+    return line

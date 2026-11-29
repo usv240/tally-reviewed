@@ -18,6 +18,7 @@ from tally.models import (
     Child,
     Claim,
     ComplianceItem,
+    HeldQuestion,
     Meal,
     ParentNote,
     Proof,
@@ -41,6 +42,7 @@ class MemoryStore:
         self.compliance: dict[str, ComplianceItem] = {}
         self.claims: dict[str, Claim] = {}
         self.proofs: dict[str, Proof] = {}
+        self.held: dict[str, HeldQuestion] = {}
         self.vocabulary: dict[str, str] = {}
         """The provider's own names for foods, learned over time: "the usual crackers" -> a product."""
 
@@ -170,6 +172,27 @@ class MemoryStore:
     def proofs_for_question(self, question: str) -> list[Proof]:
         """Every attempt at one question, so the tool can cap the loop and the page can show it."""
         return sorted((p for p in self.proofs.values() if p.question == question), key=lambda p: p.at)
+
+    # Held questions ----------------------------------------------------------
+    # A rule question whose proof could not run. It lives in this store like everything else, so it
+    # lasts until the container restarts; durable state is the review's F01, and the next step.
+    def put_held(self, h: HeldQuestion) -> HeldQuestion:
+        self.held[h.id] = h
+        return h
+
+    def get_held(self, held_id: str) -> HeldQuestion:
+        return self.held[held_id]
+
+    def list_held(self, status: str | None = "held") -> list[HeldQuestion]:
+        out = [h for h in self.held.values() if status is None or h.status == status]
+        return sorted(out, key=lambda h: h.at)
+
+    def held_for_question(self, question: str, turn: int) -> HeldQuestion | None:
+        """The hold already made for this question in this turn, so a repeated tool call is free."""
+        for h in self.held.values():
+            if h.question == question and h.turn == turn and h.status in ("held", "checking"):
+                return h
+        return None
 
     # Vocabulary ---------------------------------------------------------------
     def learn_food(self, phrase: str, product: str) -> None:

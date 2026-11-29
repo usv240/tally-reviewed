@@ -16,12 +16,34 @@ import uuid
 
 from strands import tool
 
-from tally import ledger, prove, runtime
-from tally.models import Proof
+from tally import ledger, observability, prove, runtime
+from tally.models import HeldQuestion, Proof
 from tally.numbers import numbers_in
 
 MAX_ATTEMPTS = 3
-"""Three proofs per question. After that the honest answer is "I could not verify this"."""
+"""Three proofs per question. After that the honest answer is "I could not verify this".
+A hold is not a proof and does not use an attempt: an outage is not the answer's fault."""
+
+
+def hold(question: str, answer: str, facts: str, meal_id: str | None,
+         exc: prove.ProofUnavailable) -> HeldQuestion:
+    """Keep the draft unsaid, count it outside the process, and say why in the trace."""
+    r = rt()
+    h = HeldQuestion(id=f"held-{uuid.uuid4().hex[:8]}", provider_id=r.store.get_provider().id,
+                     at=r.now(), question=question, draft=answer, facts=facts, meal_id=meal_id,
+                     reason=exc.reason, attempts=exc.attempts, turn=r.turn)
+    r.store.put_held(h)
+    r.emit("proof_held", held_id=h.id, question=question, reason=exc.reason,
+           attempts=len(exc.attempts), elapsed_ms=exc.elapsed_ms, detail=exc.detail)
+    observability.metric("ProofHeld", source=r.source, reason=exc.reason)
+    return h
+
+
+def _held_reply(h: HeldQuestion) -> dict:
+    return {"verdict": "HELD", "held_id": h.id, "reason": h.reason, "attempts": len(h.attempts),
+            "next_step": "The proof could not run, so this answer is held. Stop. Do not answer the "
+                         "rule question and do not give any limit or number; Tally tells her it is "
+                         "saved and answers it once it is proved."}
 
 
 def rt():
@@ -38,7 +60,7 @@ def _record(question: str, answer: str, facts: str, checked: prove.Checked, atte
         untranslated=checked.untranslated, missing_facts=checked.missing_facts,
         policy_version=checked.policy_version, guardrail_version=checked.guardrail_version,
         latency_ms=checked.latency_ms, text_units=checked.text_units, request_id=checked.request_id,
-        attempt=attempt, meal_id=meal_id,
+        attempt=attempt, meal_id=meal_id, attempts=checked.attempts,
     )
     # Filed before it is stored, so a receipt a reviewer is shown is one the ledger already holds.
     if ledger.enabled() and checked.verdict != "SKIPPED":
@@ -149,25 +171,23 @@ def prove_answer(question: str, answer: str, facts: str = "", meal_id: str = "")
                 "next_step": "No attempts left for this question. Tell her you could not verify it."}
 
     r.emit("answer_drafted", question=question, answer=answer, facts=facts, attempt=attempt)
-    error = ""
     if not prove.enabled():
+        # TALLY_PROVE=off: Tally exactly as it shipped before the tool existed. The October Before.
         checked = prove.Checked(verdict="SKIPPED")
     else:
+        # Before the review this caught every exception, called it SKIPPED, and told the model to
+        # "answer as you would have, and say it is unchecked": the guarantee switched itself off
+        # whenever Bedrock had a bad minute, and only memory knew. Now the answer is held.
+        already = r.store.held_for_question(question, r.turn)
+        if already is not None:
+            return _held_reply(already)
         try:
-            checked = prove.prove(question, answer, facts)
-        except Exception as exc:  # the service having a bad minute must not take the agent down
-            error = f"{type(exc).__name__}: {str(exc)[:600]}"
-            r.emit("proof_error", question=question, error=error)
-            checked = prove.Checked(verdict="SKIPPED")
+            checked = prove.prove_within_budget(question, answer, facts, client=r.prove_client)
+        except prove.ProofUnavailable as exc:
+            return _held_reply(hold(question, answer, facts, meal_id or None, exc))
     p = _record(question, answer, facts, checked, attempt, meal_id or None)
-    if error:
-        # "Switched off" and "could not reach the service" are different news, for her and for
-        # whoever reads the trace. The first live deploy reported the second as the first.
-        r.emit("answer_proved", proof_id=p.id, verdict=p.verdict, attempt=attempt, error=error)
-        return {"proof_id": p.id, "verdict": "SKIPPED", "attempt": attempt, "error": error,
-                "attempts_left": MAX_ATTEMPTS - attempt,
-                "next_step": "The proof service did not answer, so this could not be checked. Answer "
-                             "as you would have, and say it is unchecked."}
+    if checked.verdict != "SKIPPED":
+        observability.metric("ProofChecked", source=r.source, verdict=checked.verdict)
     r.emit("answer_proved", proof_id=p.id, verdict=p.verdict, attempt=attempt, rules=p.rules[:2],
            missing_facts=p.missing_facts[:2], latency_ms=p.latency_ms, text_units=p.text_units)
     return {

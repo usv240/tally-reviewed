@@ -14,10 +14,13 @@ from __future__ import annotations
 
 import json
 import os
+import random
 import re
+import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import ClassVar
 
 ROOT = Path(__file__).resolve().parents[2]
 DEPLOYED = ROOT / "reasoning" / "deployed.json"
@@ -131,6 +134,8 @@ class Checked:
     request_id: str = ""
     """The AWS request id of the ApplyGuardrail call, so a receipt can be matched to the account's
     own CloudTrail record by someone who trusts neither Tally nor this page."""
+    attempts: list[dict] = field(default_factory=list)
+    """Every call this check took: {n, reason, ms, waited_ms}. One entry when AWS was healthy."""
 
     def summary(self) -> str:
         if self.verdict == "VALID":
@@ -251,9 +256,7 @@ def prove(question: str, answer: str, facts: str = "", client=None, cfg: dict | 
     if not cfg:
         return Checked(verdict="SKIPPED")
     if client is None:
-        import boto3
-
-        client = boto3.client("bedrock-runtime", region_name=os.environ.get("AWS_REGION", "us-east-1"))
+        client = client_for(READ_TIMEOUT_CAP_S)
     content = [{"text": {"text": question, "qualifiers": ["query"]}}]
     if facts.strip():
         content.append({"text": {"text": facts, "qualifiers": ["query"]}})
@@ -270,3 +273,205 @@ def prove(question: str, answer: str, facts: str = "", client=None, cfg: dict | 
     # version it was checked under rather than printing "unversioned".
     checked.policy_version = checked.policy_version or str(cfg.get("policy_version") or "")
     return checked
+
+
+# When the proof cannot run ------------------------------------------------------------------
+#
+# The Well-Architected review of this repository (review/before, findings F04 and F05) found that a
+# failed call here became SKIPPED and the agent was told to answer anyway, recorded only in memory,
+# with default SDK timeouts and retries stacked under the agent's own. Its trade-off 2 resolved the
+# tension between short timeouts and proof coverage: "size timeouts from measured p99, alarm on the
+# SKIPPED rate (F04), and define what the agent may say when a proof times out."
+#
+# So: one retry layer (botocore's own retries are off), at most three attempts, inside a time budget
+# sized from October's measured checks (60 checks: median 5.8 s, p95 7.7 s, slowest 10.2 s). A call
+# that still cannot run raises ProofUnavailable with one reason code per failure mode. It never
+# returns a verdict for an error. What the agent may say then is decided in code, not by the model.
+
+CONNECT_TIMEOUT_S = 2
+READ_TIMEOUT_CAP_S = 15
+"""Above the slowest healthy check October measured (10.2 s), so a slow check is never a hold."""
+BUDGET_S = 18.0
+MAX_TRIES = 3
+"""At most three calls per check, whatever the budget allows: "control and limit retry calls"."""
+MIN_ATTEMPT_S = 3
+
+RETRYABLE = {"throttled", "quota", "unavailable", "timeout"}
+
+_CODES = {
+    "ThrottlingException": "throttled",
+    "ServiceQuotaExceededException": "quota",
+    "ServiceUnavailableException": "unavailable",
+    "InternalServerException": "unavailable",
+    "AccessDeniedException": "denied",
+    "UnrecognizedClientException": "denied",
+    "ExpiredTokenException": "denied",
+    "ResourceNotFoundException": "misconfigured",
+    "ValidationException": "misconfigured",
+}
+"""The errors the ApplyGuardrail API reference documents, plus the credential errors."""
+
+
+class ProofUnavailable(Exception):
+    """The proof could not run within the budget. Never a verdict: the caller holds the answer."""
+
+    def __init__(self, reason: str, retryable: bool, detail: str = "",
+                 attempts: list[dict] | None = None, elapsed_ms: int = 0) -> None:
+        super().__init__(f"{reason}: {detail}" if detail else reason)
+        self.reason = reason
+        self.retryable = retryable
+        self.detail = detail
+        self.attempts = attempts or []
+        self.elapsed_ms = elapsed_ms
+
+
+def classify(exc: BaseException) -> tuple[str, bool]:
+    """One reason code per failure mode, and whether another attempt could help."""
+    if isinstance(exc, ProofUnavailable):
+        return exc.reason, exc.retryable
+    from botocore import exceptions as bx
+
+    if isinstance(exc, bx.ClientError):
+        code = (exc.response.get("Error") or {}).get("Code", "")
+        status = int((exc.response.get("ResponseMetadata") or {}).get("HTTPStatusCode") or 0)
+        reason = _CODES.get(code) or ("throttled" if status == 429 else
+                                      "unavailable" if status >= 500 else "unknown")
+        return reason, reason in RETRYABLE
+    if isinstance(exc, (bx.ReadTimeoutError, bx.ConnectTimeoutError, bx.EndpointConnectionError,
+                        bx.ConnectionClosedError)):
+        return "timeout", True
+    if isinstance(exc, (bx.NoCredentialsError, bx.PartialCredentialsError)):
+        return "denied", False
+    if isinstance(exc, (TimeoutError, ConnectionError)):
+        return "timeout", True
+    return "unknown", False
+
+
+_lock = threading.Lock()
+_session = None
+_clients: dict[int, object] = {}
+
+
+def client_for(read_timeout_s: int):
+    """A bedrock-runtime client with this read timeout, from one shared session.
+
+    botocore fixes timeouts when a client is created, so there is one client per whole-second
+    timeout. Botocore's own retries are off (total_max_attempts 1): prove_within_budget is the only
+    retry layer, which is what the review recommended (REL05-BP03).
+    """
+    global _session
+    with _lock:
+        if read_timeout_s not in _clients:
+            import boto3
+            from botocore.config import Config
+
+            if _session is None:
+                _session = boto3.session.Session()
+            _clients[read_timeout_s] = _session.client(
+                "bedrock-runtime", region_name=os.environ.get("AWS_REGION", "us-east-1"),
+                config=Config(retries={"mode": "standard", "total_max_attempts": 1},
+                              connect_timeout=CONNECT_TIMEOUT_S, read_timeout=read_timeout_s))
+        return _clients[read_timeout_s]
+
+
+_clock = time.monotonic
+_sleep = time.sleep
+_random = random.Random()
+
+
+def prove_within_budget(question: str, answer: str, facts: str = "", cfg: dict | None = None,
+                        client=None, budget_s: float = BUDGET_S, max_tries: int = MAX_TRIES) -> Checked:
+    """prove(), tried at most `max_tries` times inside `budget_s` seconds, or ProofUnavailable.
+
+    Each attempt's read timeout comes from what is left of the budget after its connect timeout, so
+    the budget holds by construction. Backoff is full jitter, and a wait happens only if another
+    whole attempt still fits after it.
+    """
+    cfg = config() if cfg is None else cfg
+    if not cfg:
+        raise ProofUnavailable("misconfigured", False, "no guardrail is configured")
+    start = _clock()
+    attempts: list[dict] = []
+    reason, retryable, detail = "timeout", True, "budget spent"
+    for n in range(1, max_tries + 1):
+        remaining = budget_s - (_clock() - start)
+        read_s = int(min(READ_TIMEOUT_CAP_S, remaining - CONNECT_TIMEOUT_S - 0.5))
+        if read_s < MIN_ATTEMPT_S:
+            break
+        t0 = _clock()
+        try:
+            checked = prove(question, answer, facts,
+                            client=client if client is not None else client_for(read_s), cfg=cfg)
+        except Exception as exc:  # classified, never turned into a verdict
+            reason, retryable = classify(exc)
+            detail = f"{type(exc).__name__}: {str(exc)[:300]}"
+            attempts.append({"n": n, "reason": reason, "ms": int((_clock() - t0) * 1000), "waited_ms": 0})
+            if not retryable or n == max_tries:
+                break
+            wait = _random.uniform(0, min(2.0, 0.25 * 2 ** (n - 1)))
+            if budget_s - (_clock() - start) - wait < MIN_ATTEMPT_S + CONNECT_TIMEOUT_S + 0.5:
+                break
+            attempts[-1]["waited_ms"] = int(wait * 1000)
+            _sleep(wait)
+            continue
+        ms = int((_clock() - t0) * 1000)
+        if checked.verdict == "SKIPPED":
+            # The guardrail answered, but no Automated Reasoning check ran. That is not a proof.
+            attempts.append({"n": n, "reason": "not_run", "ms": ms, "waited_ms": 0})
+            reason, retryable, detail = "not_run", False, "no Automated Reasoning findings in the response"
+            break
+        checked.attempts = [*attempts, {"n": n, "reason": "ok", "ms": ms, "waited_ms": 0}]
+        return checked
+    raise ProofUnavailable(reason, retryable, detail, attempts, int((_clock() - start) * 1000))
+
+
+class FaultyClient:
+    """A bedrock-runtime stand-in that fails the way AWS fails, for tests, evals and the simulator.
+
+    It raises real botocore exception objects with the error shape ApplyGuardrail returns, so the
+    code under test cannot tell them from the real thing. Production code never builds one; only
+    tests, evals and the /api/demo endpoints pass one in.
+    """
+
+    SHAPES: ClassVar[dict[str, tuple[str, int, str]]] = {
+        "throttle": ("ThrottlingException", 429, "Rate exceeded"),
+        "quota": ("ServiceQuotaExceededException", 400, "Your request exceeds the service quota"),
+        "unavailable": ("ServiceUnavailableException", 503, "The service isn't currently available"),
+        "denied": ("AccessDeniedException", 403, "Not authorized to perform bedrock:ApplyGuardrail"),
+        "misconfigured": ("ResourceNotFoundException", 404, "The specified guardrail was not found"),
+    }
+
+    def __init__(self, inner=None, mode: str = "none", fail_first: int | None = None,
+                 slow_s: float = 0.0, sleep=None) -> None:
+        self.inner = inner
+        self.mode = mode
+        self.fail_first = fail_first
+        self.slow_s = slow_s
+        self.calls = 0
+        self._sleep = sleep or time.sleep
+
+    def error(self, mode: str) -> Exception:
+        from botocore.exceptions import ClientError, ReadTimeoutError
+
+        if mode == "timeout":
+            return ReadTimeoutError(endpoint_url="https://bedrock-runtime.us-east-1.amazonaws.com")
+        code, status, msg = self.SHAPES[mode]
+        return ClientError({"Error": {"Code": code, "Message": f"{msg} (simulated)"},
+                            "ResponseMetadata": {"HTTPStatusCode": status, "RequestId": "simulated"}},
+                           "ApplyGuardrail")
+
+    def apply_guardrail(self, **kwargs):
+        self.calls += 1
+        mode = self.mode
+        if mode == "burst":
+            mode = "throttle" if self.calls <= (self.fail_first or 1) else "none"
+        elif self.fail_first is not None and self.calls > self.fail_first:
+            mode = "none"
+        if mode == "slow":
+            self._sleep(self.slow_s)
+            mode = "none"
+        if mode != "none":
+            raise self.error(mode)
+        if self.inner is None:
+            raise RuntimeError("FaultyClient has no real client for a healthy call")
+        return self.inner.apply_guardrail(**kwargs)

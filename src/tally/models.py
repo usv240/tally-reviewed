@@ -148,9 +148,37 @@ class Proof(BaseModel):
     request_id: str = ""
     """AWS request id of the check, for matching the receipt against CloudTrail."""
     attempt: int = 1
+    attempts: list[dict] = Field(default_factory=list)
+    """Each call the check took, including retries after a throttle: {n, reason, ms, waited_ms}."""
     meal_id: str | None = None
     ledger: dict = Field(default_factory=dict)
     """Where the receipt was filed in Amazon S3 (bucket, key, locked_until), or why it was not."""
+
+
+class HeldQuestion(BaseModel):
+    """A rule question whose answer is waiting for its proof, because the proof could not run.
+
+    The draft is the model's answer. It is kept so it can be proved later, and it is never said
+    while it waits: what she hears in the meantime is written by code (house.held_message).
+    """
+
+    id: str
+    provider_id: str
+    at: datetime
+    question: str
+    draft: str
+    facts: str = ""
+    meal_id: str | None = None
+    reason: str
+    """Why the proof could not run: throttled, quota, unavailable, timeout, denied, misconfigured,
+    not_run or unknown. One code per failure mode."""
+    attempts: list[dict] = Field(default_factory=list)
+    status: Literal["held", "checking", "answered", "rewrite", "expired"] = "held"
+    turn: int = 0
+    resolved_at: datetime | None = None
+    resolved_proof_id: str | None = None
+    delivered: str = ""
+    """What she was told once it was checked."""
 
 
 class Meal(BaseModel):
@@ -161,6 +189,9 @@ class Meal(BaseModel):
     photo_key: str | None = None
     items: list[Item] = Field(default_factory=list)
     verdict: Verdict | None = None
+    status: Literal["recorded", "pending_read"] = "recorded"
+    """pending_read: the photo could not be read because Bedrock failed. The meal is kept, she is
+    asked what is on the plate, and the allergy check runs on what she says."""
     children_served: list[str] = Field(default_factory=list)
     substitutions: dict[str, list[Item]] = Field(default_factory=dict)
     """child id to the items that child actually had, when they differ (an allergy substitute)."""
@@ -200,6 +231,8 @@ class Question(BaseModel):
     # What this question is about, in terms that recur: "subsidy-leo-1" is Leo on a Tuesday. Empty
     # for questions that cannot repeat, like a plate that is short a component right now.
     topic: str = ""
+    meal_id: str | None = None
+    """Set when the answer completes a meal, such as naming the foods on a photo that could not be read."""
 
 
 class ParentNote(BaseModel):

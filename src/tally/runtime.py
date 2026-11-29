@@ -18,6 +18,13 @@ class Runtime:
     clock: Clock
     listeners: list[Listener] = field(default_factory=list)
     trace: list[dict] = field(default_factory=list)
+    source: str = "live"
+    """live for a provider's own requests; demo for the outage simulator, whose metrics never page."""
+    prove_client: Any = None
+    """The bedrock-runtime client prove_answer uses. None means the real one. Only tests, evals and
+    the outage simulator set it, to a prove.FaultyClient."""
+    turn: int = 0
+    """Incremented once per question to the Day agent, so a repeated tool call in one turn is free."""
     spoken: list[dict] = field(default_factory=list)
     """Everything Tally said out loud, in order. The provider hears these; the screen mirrors them."""
 

@@ -148,7 +148,9 @@ def ask(text: str, with_prove: bool | None = None) -> dict:
     was actually checked, not what the model says it checked.
     """
     r = runtime.get()
+    r.turn += 1
     before = {p.id for p in r.store.list_proofs()}
+    held_before = set(r.store.held)
     enabled = prove.enabled() if with_prove is None else with_prove
     agent = _conversations.get(enabled)
     if agent is None:
@@ -161,6 +163,22 @@ def ask(text: str, with_prove: bool | None = None) -> dict:
     proofs = [p for p in r.store.list_proofs() if p.id not in before]
     verdict = proofs[-1].verdict if proofs else ("UNCHECKED" if enabled else "SKIPPED")
     tone = {"VALID": "ok", "INVALID": "alert"}.get(verdict, "info")
+    # The gate. If the proof could not run this turn and nothing was proved after it, what she hears
+    # is written here, in code. The model's draft is kept on the held question and never said: the
+    # prompt asking it to "say it is unchecked" was the only safeguard before the review, and a
+    # sentence in a prompt is not a check.
+    held = [r.store.held[h] for h in r.store.held if h not in held_before]
+    if enabled and held and not any(p.verdict == "VALID" and p.at >= held[-1].at for p in proofs):
+        from tally.house import held_message
+
+        lang = r.store.get_provider().language
+        answer = held_message(lang, with_meal=bool(held[-1].meal_id))
+        verdict, tone = "HELD", "held"
+        r.emit("answer_held", held_id=held[-1].id, reason=held[-1].reason)
+        r.say(answer, tone=tone)
+        return {"question": text, "answer": answer, "prove": enabled, "verdict": verdict,
+                "proof_ids": [p.id for p in proofs], "unsourced_numbers": [],
+                "held_id": held[-1].id, "held_reason": held[-1].reason}
     # Every number in the answer should be hers or the regulation's. The prompt says so; this is the
     # code that checks, so the page can show "23 came from nowhere" instead of trusting the prompt.
     from tally.numbers import unsourced
