@@ -24,6 +24,10 @@ SKIP = {".git", "__pycache__", ".venv", "node_modules", ".ruff_cache", ".pytest_
 # The Well-Architected Review skill's own output is evidence: it is committed exactly as the skill
 # wrote it, punctuation included, and never edited to fit this house style.
 EVIDENCE = {"review"}
+# The outage eval saves the model's raw drafts, including held ones she never hears. They are
+# evidence too; what she hears goes through tally.house before it is saved.
+EVIDENCE_FILES = {"evals/outage_results.json"}
+EVIDENCE_DIRS = {("evals", "outage_runs")}
 
 
 def main() -> int:
@@ -33,7 +37,9 @@ def main() -> int:
         if path.suffix.lower() not in SUFFIXES or not path.is_file():
             continue
         top = path.relative_to(root).parts[:1]
-        if any(part in SKIP for part in path.parts) or (top and top[0] in EVIDENCE):
+        rel = path.relative_to(root)
+        if (any(part in SKIP for part in path.parts) or (top and top[0] in EVIDENCE)
+                or rel.as_posix() in EVIDENCE_FILES or tuple(rel.parts[:2]) in EVIDENCE_DIRS):
             continue
         try:
             text = path.read_text(encoding="utf-8")
