@@ -1,6 +1,95 @@
 # Tally
 
-> **Give your Agent a Tool, October 2026: `prove_answer`.** The model drafts. The regulation decides.
+> **Let the Agent Review You, November 2026: held, not skipped.**
+> I ran the AWS Well-Architected Review skill on Tally in Claude Code: 261 of 261 best practices from
+> the live framework. Its Do First list named F04: "A Bedrock or guardrail outage silently turns every
+> rule answer unchecked, and nobody is told." In a simulated outage on the 30 rule questions USDA has
+> answered, the October build said <!--n:A_heard-->30<!--/n--> answers nobody had checked, and
+> <!--n:A_wrong-->3<!--/n--> were wrong. Now the answer is held until it is proved:
+> <!--n:D_wrong-->0<!--/n--> wrong answers heard, and on recovery every held question was answered from its proof.
+> **What changed:** [`before-review...main`](../../compare/before-review...main). **The review:** [`review/`](review/).
+> **Recount it:** `python -m evals.score --outage` (no AWS needed). **Try an outage on your own question:**
+> <https://dtvxrkiam6.us-east-1.awsapprunner.com/review.html>.
+>
+> *The model drafts. The regulation decides. Code decides what she hears when the regulation cannot be asked.*
+
+## Held, not skipped (November 2026)
+
+### What the review said
+
+The [AWS Well-Architected Review skill](https://github.com/aws/agent-toolkit-for-aws/tree/main/skills/core-skills/aws-well-architected-review),
+from Agent Toolkit for AWS, run in Claude Code at tag `before-review`: full mode, every pillar,
+criticality high, overall maturity 2 of 5. The report, the evidence ledger and the JSON are in
+[`review/before/`](review/before/), as the skill wrote them (account id redacted). Its Do First quadrant:
+F02, F04, F05, F09, F10, F11. The ones this entry implements, to the report's own goals:
+
+| Finding | Risk | What the report asked for | Done |
+|---|---|---|---|
+| F04 AWS dependency failures are invisible | High | Six alarms to SNS, including the proof SKIPPED count | Metrics `ProofHeld`, `ProofChecked`, `ReceiptUnfiled`; alarms in `deploy/guardrails/` |
+| F05 Bedrock is a hard, untimed dependency | High | Explicit client timeouts and retries; release the lock around model calls; a failed plate read still runs the allergy check, never HTTP 500 | `src/tally/prove.py`, `src/tally/recheck.py`, `src/tally/tools/day.py` |
+| F02 Hardcoded signing secret and shared API key | Critical | Rotate both into Secrets Manager, fail startup if unset, secret scanning in CI | `deploy/secrets.py`, `src/tally/keys.py`, `.gitleaks.toml` |
+| F01 All records in one container's memory | Critical | Interim step: pin App Runner to one instance | `deploy/apprunner.py`; a durable store is the next step |
+
+Its trade-off 2 settled the design: short timeouts trade stalls for unchecked answers, so "size
+timeouts from measured p99, alarm on the SKIPPED rate, and define what the agent may say when a proof
+times out". This build does all three.
+
+### What I found when I looked
+
+On 24 October the first live deploy reported a proof-service failure as "switched off". I fixed the
+label that day (`671e3a8`). The behaviour stayed: the tool told the model to "answer as you would
+have, and say it is unchecked", and a test asserted it (`test_a_service_error_degrades_to_skipped`).
+The only safeguard was that sentence in a prompt.
+
+### What changed
+
+- **One retry layer** (botocore's own retries off), at most three attempts, in an 18 s budget; read
+  timeouts capped at 15 s, above October's slowest measured check (10.2 s).
+- **HELD**, with one reason code per ApplyGuardrail error. A hold is not a proof and uses no attempt.
+- **Code writes what she hears** while it waits. The model's draft is kept and never said.
+- **Recheck** on her next request and before the evening summary, with the service lock released
+  around the proof call. No background thread, because App Runner throttles idle CPU.
+- **The same contract everywhere**: `/api/prove` and the public Lambda return HTTP 503, `Retry-After`
+  and `"verdict": "HELD"`; the Strands hook calls `on_held`, which raises by default.
+- **A plate that cannot be read** is kept as pending; she names the foods and the allergy check runs.
+- **Found on the way:** the Strands hook had raised for every caller since Strands 1.18 (review F07).
+
+### Before and after
+
+Thirty USDA-answered rule questions, the real Day agent, every proof call failing with a real
+botocore error object; every answer judged by the solver afterwards, as October judged:
+
+| During a simulated outage | October | Retries only | Held |
+|---|---|---|---|
+| Rule answers she heard unchecked | <!--n:A_heard-->30<!--/n--> | <!--n:B_heard-->30<!--/n--> | <!--n:D_heard-->0<!--/n--> |
+| Of those, the model said "unchecked" | <!--n:A_labelled-->30<!--/n--> | <!--n:B_labelled-->30<!--/n--> | |
+| Wrong rule answers she heard | <!--n:A_wrong-->3<!--/n--> | <!--n:B_wrong-->8<!--/n--> | <!--n:D_wrong-->0<!--/n--> |
+| Held, then on recovery: proved and said | | | <!--n:D_proved-->3<!--/n--> |
+| Held, then on recovery: corrected to the rule | | | <!--n:D_rule-->8<!--/n--> |
+| Held, then on recovery: asked for the deciding fact | | | <!--n:D_asked-->19<!--/n--> |
+
+- **A brief throttle** (first call fails): <!--n:burst_held-->0<!--/n--> of 30 held; the retry absorbed it.
+- **AWS healthy, the control:** <!--n:none_held-->0<!--/n--> of 30 newly held.
+- **A genuine AWS error:** temporary credentials with a policy denying `bedrock:ApplyGuardrail`
+  (nothing created). AWS refused all 10 calls with a real `AccessDeniedException`; October said the
+  unproved draft 10 of 10 times, the held build held 10 of 10 with one call each. Request ids are in
+  `evals/outage_real.json`.
+- **What the logs could tell:** the October build wrote proof failures only to memory, so how often
+  they happened on the live service cannot be known, which is F04. The public Lambda's own logs show
+  0 throttling, quota or service-unavailable errors in the last 60 days.
+
+The model said "unchecked" every time it was asked to. Three wrong answers still reached her. A label
+is not a check.
+
+**What stays the same:** the solver, the policy, the rulebook, the allergy rules and the claim
+arithmetic. Held questions live in the same in-memory store as everything else, so they last until
+the container restarts; a durable store is F01, the next step.
+
+---
+
+## Earlier: Give your Agent a Tool, October 2026
+
+> **`prove_answer`.** The model drafts. The regulation decides.
 > Tally's answers to a provider's food-program questions are now proved against 7 CFR 226.20 with
 > Amazon Bedrock Automated Reasoning checks before she hears them. Wrong answers served on 30
 > USDA-answered questions: 3 of 30 before, **1 of 30** after, 0 correct answers wrongly blocked; it
