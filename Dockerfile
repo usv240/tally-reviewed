@@ -19,6 +19,8 @@ COPY rules ./rules
 COPY data ./data
 COPY docs ./docs
 COPY evals ./evals
+# The Well-Architected review as the skill wrote it (account id redacted), read by /api/review.
+COPY review ./review
 # The rulebook, the built policy definition (rule ids to sentences for the receipts) and the
 # guardrail ids the prove_answer tool reads when the environment does not name them.
 COPY reasoning ./reasoning
