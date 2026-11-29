@@ -2,7 +2,14 @@
 
 Account <account>, Region us-east-1 | Source: review run 20261129T172244Z-t7q2, finding F04 ("AWS dependency failures are invisible") | 6 controls (0 preventive, 6 detective) plus their SNS notification path
 
-Status: written, **not deployed, not verified**. Nothing below has been created in AWS. Deploy only after the account owner confirms the plan and names the on-call address.
+Status: **deployed 2026-11-29** as the CloudFormation stack `wa-f04-tally-alarms` (us-east-1), after the account owner confirmed the plan and named the on-call address.
+
+Verified on 2026-11-29:
+- All six alarms exist and the topic is encrypted with its own KMS key.
+- The proof-held path end to end: one `ProofHeld` datapoint with `source=live` (the test in G7 below) moved `wa-f04-proof-held` to ALARM four minutes later, at 21:24 UTC.
+- Simulator holds arrive as `source=demo` and leave the alarm untouched.
+- App Runner does not extract Embedded Metric Format the way Lambda does, so `deploy/metric_filters.py` creates the `Tally/Proof` metrics from the application log group. Without it, alarms 5 and 6 could not fire.
+- The email subscription needs the recipient to click the confirmation link AWS sends; until then the topic delivers to no one.
 
 Every BP ID comes from F04's BP list in `review/before/aws-well-architected-review-report.md`. All resources are named `wa-f04-*` and tagged `wa-best-practice`, `managed-by=aws-well-architected-review` and `owner`.
 
