@@ -87,7 +87,7 @@ def setup() -> str:
 # an in-memory trace event: "A Bedrock or guardrail outage silently turns every rule answer
 # unchecked, and nobody is told." These lines are CloudWatch Embedded Metric Format. App Runner and
 # Lambda send stdout to CloudWatch Logs, which turns each line into metrics with no client, no
-# credentials and no extra call in the request path. The alarms on them live in deploy/alarms.py.
+# credentials and no extra call in the request path. The alarms on them live in deploy/guardrails/.
 #
 # `source` separates a provider's real request (live) from a visitor pressing the outage simulator
 # (demo), so the alarm pages for the first and never for the second.
