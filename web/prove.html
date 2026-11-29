@@ -110,7 +110,14 @@
     SATISFIABLE: ["open", "Needs one fact", "True under some facts, false under others."],
     AMBIGUOUS: ["open", "Needs one fact", "The sentence has two readings."],
     UNVERIFIED: ["", "Outside the rulebook", "Nothing in the answer maps onto the meal pattern rules."],
-    SKIPPED: ["", "Not checked", "The checker did not run."]
+    SKIPPED: ["", "Not checked", "The checker did not run."],
+    HELD: ["held", "Held", "The proof could not run, so this answer is not proved. Hold it and try again in a few seconds."]
+  };
+  // Every verdict also gets its badge: a word and a shape, never colour alone. Held is the diamond.
+  var BADGE = {
+    VALID: ["covered", "proved"], INVALID: ["critical", "contradicts"], IMPOSSIBLE: ["critical", "contradicts"],
+    SATISFIABLE: ["elevated", "needs one fact"], AMBIGUOUS: ["elevated", "needs one fact"],
+    UNVERIFIED: ["low", "not checked"], SKIPPED: ["low", "not checked"], HELD: ["held", "held"]
   };
   function human(f) {
     return String(f).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([a-z])(\d)/g, "$1 $2")
@@ -126,8 +133,12 @@
     var out = $("out"); out.hidden = false; out.innerHTML = "";
     // Each new verdict arrives, so pressing "Prove it" twice on the same answer still visibly answers.
     out.classList.remove("fresh"); void out.offsetWidth; out.classList.add("fresh");
+    var b = BADGE[d.verdict] || BADGE.UNVERIFIED;
+    out.appendChild(window.h("p", { style: "margin:0 0 var(--s2)" }, [window.levelBadge(b[0], b[1])]));
     out.appendChild(window.h("p", { class: "verdict " + w[0], text: w[1] }));
-    out.appendChild(window.h("p", { class: "muted", style: "margin:0 0 var(--s3)", text: w[2] + " " + (d.latency_ms / 1000).toFixed(1) + " s."
+    var secs = typeof d.latency_ms === "number" ? " " + (d.latency_ms / 1000).toFixed(1) + " s." : "";
+    var retry = d.verdict === "HELD" && d.retry_after_s ? " Retry after " + d.retry_after_s + " s." : "";
+    out.appendChild(window.h("p", { class: "muted", style: "margin:0 0 var(--s3)", text: w[2] + secs + retry
       + (d.request_id ? " AWS request " + d.request_id + "." : "") }));
     if (d.rules && d.rules.length) {
       out.appendChild(window.h("blockquote", { class: "rule " + (w[0] === "bad" ? "breaks" : "holds"), style: "margin:0 0 var(--s3)" }, [
@@ -166,8 +177,12 @@
     var go = $("go"); go.disabled = true; go.textContent = "Proving, about six seconds";
     fetch(URL, { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ question: $("q").value, facts: $("f").value, answer: $("a").value }) })
+      // A 503 carries verdict HELD and a body like any other reply, so it is rendered, not thrown.
       .then(function (r) { return r.json(); }).then(render)
-      .catch(function (e) { var out = $("out"); out.hidden = false; out.textContent = "The proof service did not answer: " + e; })
+      .catch(function () {
+        var out = $("out"); out.hidden = false;
+        out.textContent = "This page could not reach the proof service. Your answer is still here; try again in a moment.";
+      })
       .then(function () { go.disabled = false; go.textContent = "Prove it"; });
   });
   $("ex-right").addEventListener("click", function () {

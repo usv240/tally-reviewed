@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The review, the gap, the fix</title>
+<meta name="description" content="What the AWS Well-Architected Review skill, run in Claude Code, said about Tally's proof path, what changed, and an outage simulator you can run on your own question.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tally">
+<meta property="og:title" content="The review, the gap, the fix">
+<meta property="og:description" content="When the proof cannot run, the answer is held, not said. Try it during a simulated outage on your own question.">
+<meta property="og:image" content="https://dtvxrkiam6.us-east-1.awsapprunner.com/social.png">
+<script>
+  (function () {
+    try {
+      var m = localStorage.getItem("tally-theme");
+      document.documentElement.setAttribute("data-theme", m && m !== "system" ? m : "light");
+    } catch (e) {}
+    document.documentElement.classList.add("js");
+  })();
+</script>
+<link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="reviewed.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230F6E56'/></svg>">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site solid">
+  <div class="bar">
+    <a class="brand" href="index.html"><span class="mark" aria-hidden="true"></span> Tally</a>
+    <nav aria-label="Main">
+      <a href="review.html" aria-current="page">The review</a>
+      <a href="#simulator">Try an outage</a>
+      <a href="index.html#how">How it works</a>
+      <a href="index.html#judges">For judges</a>
+      <a href="#developer">API</a>
+    </nav>
+    <div class="header-actions">
+      <div class="theme-toggle"></div><button class="about about-toggle" data-about="theme" data-label="Theme"></button>
+      <button class="theme-quick" type="button" data-theme-quick>Dark</button><button class="about about-quick" data-about="theme_quick" data-label="the theme button"></button>
+      <a class="head-link" href="#simulator">Try it</a>
+      <a class="btn head-demo" href="app.html">Open the live demo</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="rv">
+  <div class="rv-wrap">
+    <div class="rv-head">
+      <h1>The review, the gap, the fix</h1>
+      <p class="lede">The AWS Well-Architected Review skill read Tally's code against every current best
+      practice. Here is what it said about the proof path, what changed, and how to test it on your
+      own question.</p>
+    </div>
+
+    <div class="rv-layout">
+      <nav class="rv-index" aria-label="On this page">
+        <p class="idx-head">On this page<button class="about" data-about="index" data-label="On this page"></button></p>
+        <ol>
+          <li><a href="#said">What the review said</a></li>
+          <li><a href="#gap">The flagged state</a></li>
+          <li><a href="#simulator">Try it on your own question</a></li>
+          <li><a href="#measured">What changed, measured</a></li>
+          <li><a href="#debate">Two agents debating</a></li>
+          <li><a href="#developer">Call it from your own code</a></li>
+          <li><a href="#stack">What runs behind this</a></li>
+        </ol>
+      </nav>
+
+      <div class="rv-body">
+
+<!-- 1. What the review said ----------------------------------------------------------------- -->
+<section class="rv-sec" id="said" aria-labelledby="said-h">
+  <div class="h-row"><h2 id="said-h">What the review said</h2><button class="about" data-about="review_report" data-label="the review report"></button></div>
+
+  <figure class="brief">
+    <div class="h-row" style="margin-bottom:var(--s2)"><strong style="font-size:var(--fs-2)">The brief given to the skill</strong><button class="about" data-about="brief" data-label="the brief"></button></div>
+    <blockquote style="margin:0"><p>"We want to know where the build is weakest, especially what happens when an AWS dependency fails."</p></blockquote>
+    <footer>One stated concern, alongside the workload description, the directories and the business criticality.</footer>
+  </figure>
+
+  <div class="h-row" style="margin-bottom:var(--s2)"><h3 style="font-size:var(--fs-3)">The run</h3><button class="about" data-about="run_meta" data-label="the run"></button></div>
+  <dl class="meta" id="run-meta">
+    <dt>Tool</dt><dd>AWS Well-Architected Review skill, run in Claude Code</dd>
+    <dt>Run</dt><dd data-k="run_id">Loading</dd>
+  </dl>
+
+  <div class="said-grid">
+    <div>
+      <div class="h-row"><h3>The findings this entry acted on</h3><button class="about" data-about="severity" data-label="severity"></button></div>
+      <div id="findings" aria-live="polite"><p class="muted">Loading the report.</p></div>
+    </div>
+    <aside class="said-plain" aria-label="In plain words">
+      <strong>In plain words</strong>
+      <p>If the proof service was busy or down, Tally answered without the check. The only safeguard
+      was a line in the agent's instructions asking it to say so, and nobody was told it happened.</p>
+    </aside>
+  </div>
+
+  <figure class="tradeoff">
+    <div class="h-row" style="margin-bottom:var(--s2)"><strong style="font-size:var(--fs-2)">Where the held answer comes from</strong></div>
+    <blockquote style="margin:0"><p>"Timeouts set below the p90 would trade stalls for more unchecked answers. Resolution: size timeouts from measured p99, alarm on the SKIPPED rate (F04), and define what the agent may say when a proof times out (REL05-BP07 lever criteria)."</p></blockquote>
+    <footer>The report's Cross-Pillar Trade-off 2, "Strict timeouts against proof coverage". The fix does all three; what she hears when the proof cannot run is the held message, written in code.</footer>
+  </figure>
+
+  <div class="sub">
+    <div class="h-row"><h3>The scorecard</h3><button class="about" data-about="scorecard" data-label="the scorecard"></button></div>
+    <div class="scroll-x"><table class="rv-table" id="scorecard"><caption>Loading.</caption></table></div>
+  </div>
+
+  <div class="sub">
+    <div class="h-row"><h3>The report's Do First list</h3><button class="about" data-about="do_first" data-label="Do First"></button></div>
+    <ol class="dofirst" id="dofirst"><li><span></span><span class="muted">Loading.</span></li></ol>
+  </div>
+
+  <div class="sub">
+    <h3>Everything else rated High or Critical</h3>
+    <p class="muted" style="font-size:var(--fs-2)">One line each, the report's own title and recommendation.</p>
+    <ul class="others" id="others"></ul>
+  </div>
+
+  <div class="links-row">
+    <span>In the repository, as the skill wrote them (account id redacted):</span>
+    <code>review/before/aws-well-architected-review-report.md</code>
+    <code>review/before/aws-well-architected-review-ledger/</code>
+    <code>review/before/aws-well-architected-review.json</code>
+    <a href="/api/review">The same data as JSON</a>
+  </div>
+</section>
+
+<!-- 2. The flagged state --------------------------------------------------------------------- -->
+<section class="rv-sec" id="gap" aria-labelledby="gap-h">
+  <div class="h-row"><h2 id="gap-h">The flagged state</h2><button class="about" data-about="flagged_lanes" data-label="the two lanes"></button></div>
+  <p>The same failed check, step by step, in the code as it shipped and after the fix.</p>
+  <div class="lanes">
+    <div class="lane">
+      <h3>As it shipped</h3>
+      <ol class="lane-steps">
+        <li>The agent drafts an answer to her rule question.</li>
+        <li>The proof call fails: throttled, unavailable, or refused.</li>
+        <li class="bad">The code answers anyway. Only a line in the prompt asks the model to say it is unchecked.</li>
+        <li>The failure is kept in memory, and the receipt reads "Proving was off".</li>
+      </ol>
+    </div>
+    <div class="lane">
+      <h3>After the fix</h3>
+      <ol class="lane-steps">
+        <li>The agent drafts an answer to her rule question.</li>
+        <li>The proof call fails.</li>
+        <li>One retry layer tries again, waiting a little longer each time, inside a time budget.</li>
+        <li class="held">Still failing: the answer is held. Code, not the model, tells her it is saved.</li>
+        <li>A metric counts the hold, and an alarm fires if holds keep coming.</li>
+        <li>The service is back: the held question is checked again.</li>
+        <li class="ok">She gets the proved answer, or the rule she needs.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="h-row sub" style="margin-bottom:0"><h3 style="font-size:var(--fs-3)">The change, in <code>src/tally/tools/prove.py</code></h3><button class="about" data-about="diff" data-label="the change"></button></div>
+<pre class="diff" aria-label="The change to src/tally/tools/prove.py, before and after"><span class="hunk">@@ prove_answer: when the proof call fails @@</span><span class="ctx">     if not prove.enabled():</span><span class="ctx">         checked = prove.Checked(verdict="SKIPPED")</span><span class="ctx">     else:</span><span class="del">-        try:</span><span class="del">-            checked = prove.prove(question, answer, facts)</span><span class="del">-        except Exception as exc:  # the service having a bad minute must not take the agent down</span><span class="del">-            error = f"{type(exc).__name__}: {str(exc)[:600]}"</span><span class="del">-            r.emit("proof_error", question=question, error=error)</span><span class="del">-            checked = prove.Checked(verdict="SKIPPED")</span><span class="ctx">     ...</span><span class="del">-        return {"proof_id": p.id, "verdict": "SKIPPED", "attempt": attempt, "error": error,</span><span class="del">-                "next_step": "The proof service did not answer, so this could not be checked. Answer "</span><span class="del">-                             "as you would have, and say it is unchecked."}</span><span class="add">+        already = r.store.held_for_question(question, r.turn)</span><span class="add">+        if already is not None:</span><span class="add">+            return _held_reply(already)</span><span class="add">+        try:</span><span class="add">+            checked = prove.prove_within_budget(question, answer, facts, client=r.prove_client)</span><span class="add">+        except prove.ProofUnavailable as exc:</span><span class="add">+            return _held_reply(hold(question, answer, facts, meal_id or None, exc))</span></pre>
+
+  <div class="h-row sub" style="margin-bottom:0"><h3 style="font-size:var(--fs-3)">The October history</h3><button class="about" data-about="history" data-label="the October history"></button></div>
+  <ul class="history">
+    <li><strong>24 October 2026,</strong> commit <code>671e3a8</code>: after the first live deploy reported a service failure as "switched off", the label was fixed. The behaviour stayed.</li>
+    <li><strong>24 October 2026,</strong> commit <code>32ac91a</code>: <code>test_a_service_error_degrades_to_skipped</code> asserted that a throttled proof became SKIPPED and the agent answered anyway.</li>
+    <li><strong>29 November 2026,</strong> commit <code>c0a8866</code>: the same test, flipped to <code>test_a_service_error_holds_the_answer</code>, written to fail until the fix landed.</li>
+  </ul>
+</section>
+
+<!-- 3. Try it on your own question -------------------------------------------------------------- -->
+<section class="rv-sec" id="simulator" aria-labelledby="sim-h">
+  <div class="h-row"><h2 id="sim-h">Try it on your own question</h2></div>
+  <p>Ask a rule question, give the facts and an answer to check, pick what goes wrong, and run both
+  versions of Tally side by side.</p>
+
+  <div class="sim">
+    <form class="sim-form" id="sim-form" novalidate>
+      <div class="sim-fields">
+        <div>
+          <div class="field-head"><label for="sim-q">Her question</label><button class="about" data-about="question" data-label="Her question"></button></div>
+          <textarea id="sim-q" name="question" rows="3" maxlength="600">Can I serve the strawberry yogurt cups as the meat alternate at snack?</textarea>
+        </div>
+        <div>
+          <div class="field-head"><label for="sim-f">What she told you</label><button class="about" data-about="facts" data-label="What she told you"></button></div>
+          <textarea id="sim-f" name="facts" rows="3" maxlength="600">The meal is a snack.
+The children are 3 to 5 years old.
+The yogurt has 17 grams of added sugars per 6 ounces.</textarea>
+        </div>
+        <div>
+          <div class="field-head"><label for="sim-a">The answer to check</label><button class="about" data-about="answer" data-label="The answer to check"></button></div>
+          <textarea id="sim-a" name="answer" rows="3" maxlength="600">Yes. Yogurt credits as a meat alternate and 17 grams is under the 23 gram limit.</textarea>
+        </div>
+      </div>
+      <div><button class="linkbtn" type="button" id="sim-clear">Clear and use my own</button><button class="about" data-about="clear_fields" data-label="Clear and use my own"></button></div>
+
+      <fieldset class="faults">
+        <legend>Outage<button class="about" data-about="outage_choice" data-label="the outage choice"></button></legend>
+        <div class="fault-list">
+          <label class="fault"><input type="radio" name="fault" value="none"> No outage</label>
+          <label class="fault"><input type="radio" name="fault" value="throttle" checked> Throttled</label>
+          <label class="fault"><input type="radio" name="fault" value="unavailable"> Unreachable</label>
+          <label class="fault"><input type="radio" name="fault" value="slow"> Slow (8 seconds)</label>
+          <label class="fault"><input type="radio" name="fault" value="denied"> Permission removed</label>
+        </div>
+      </fieldset>
+
+      <p class="honest">The outage is injected in Tally's own code. AWS itself is running normally. With No outage selected, both versions call the real proof service.</p>
+
+      <div class="sim-actions">
+        <button class="btn primary" type="submit" id="sim-run">Run both versions</button><button class="about" data-about="run_both" data-label="Run both versions"></button>
+        <span class="sim-hint" id="sim-hint">Ten runs a minute per visitor.<button class="about" data-about="rate_limit" data-label="the limit"></button></span>
+      </div>
+    </form>
+
+    <div id="sim-error" hidden></div>
+    <div class="sim-out">
+      <div class="sim-lane" id="lane-before" aria-live="polite">
+        <h3>As it shipped</h3>
+        <p class="idle">Run both versions to see what Tally as it shipped tells her.</p>
+      </div>
+      <div class="sim-lane" id="lane-after" aria-live="polite">
+        <h3>After the fix</h3>
+        <p class="idle">Run both versions to see what Tally after the fix tells her.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. What changed, measured -------------------------------------------------------------------- -->
+<section class="rv-sec" id="measured" aria-labelledby="measured-h">
+  <div class="h-row"><h2 id="measured-h">What changed, measured</h2><button class="about" data-about="measured" data-label="What changed, measured"></button></div>
+  <div id="measured-body" aria-live="polite"><p class="muted">Loading the saved results.</p></div>
+  <p style="margin-top:var(--s5);font-size:var(--fs-2)"><span class="nw">Recount it yourself<button class="about" data-about="recount" data-label="Recount it yourself"></button></span>
+    from the repository root: <code class="cmd">python -m evals.score --outage</code></p>
+</section>
+
+<!-- 5. Debate ---------------------------------------------------------------------------------- -->
+<section class="rv-sec" id="debate" aria-labelledby="debate-h">
+  <div class="h-row"><h2 id="debate-h">Why not let two agents argue it out?</h2></div>
+  <p>A natural fallback when the solver is down is a second opinion: two agents argue and a third
+  decides. October measured it on these 30 questions.</p>
+  <p id="debate-summary" class="muted">Loading.</p>
+  <div class="debate-pick">
+    <label for="debate-select">Question</label>
+    <select id="debate-select" disabled><option>Loading</option></select>
+    <button class="about" data-about="debate_picker" data-label="the question picker"></button>
+  </div>
+  <div class="debate-card" id="debate-card" aria-live="polite"></div>
+  <p class="muted" style="font-size:var(--fs-2);margin-top:var(--s3)">Recorded in October 2026 for Give your Agent a Tool.</p>
+</section>
+
+<!-- 7. Developer --------------------------------------------------------------------------------- -->
+<section class="rv-sec" id="developer" aria-labelledby="dev-h">
+  <div class="h-row"><h2 id="dev-h">Call it from your own code</h2></div>
+  <p>The simulator's request, ready to run, built from the fields above. No key needed.</p>
+
+  <div class="dev-block">
+    <div class="h-row" style="margin:0">
+      <div class="dev-tabs" role="tablist" aria-label="Request format">
+        <button role="tab" id="tab-curl" aria-selected="true" aria-controls="panel-req" tabindex="0">curl</button>
+        <button role="tab" id="tab-py" aria-selected="false" aria-controls="panel-req" tabindex="-1">Python</button>
+      </div>
+      <button class="about" data-about="request_tabs" data-label="the request formats"></button>
+    </div>
+    <pre id="panel-req" role="tabpanel" aria-labelledby="tab-curl" tabindex="0"></pre>
+    <div class="dev-actions">
+      <span class="nw"><button class="btn" type="button" id="dev-copy">Copy request</button><button class="about" data-about="copy_request" data-label="Copy request"></button></span>
+      <span class="nw"><button class="btn" type="button" id="dev-run">Run this request</button><button class="about" data-about="run_request" data-label="Run this request"></button></span>
+      <span class="dev-state" id="dev-state" role="status">Ten runs a minute per visitor.</span>
+    </div>
+    <div id="dev-response-wrap" hidden style="margin-top:var(--s4)">
+      <div class="h-row" style="margin-bottom:var(--s2)"><h3 style="font-size:var(--fs-3)">Response</h3><button class="about" data-about="response" data-label="the response"></button></div>
+      <pre class="solo" id="dev-response" tabindex="0" aria-label="The API response"></pre>
+    </div>
+  </div>
+
+  <div class="dev-grid">
+    <div class="dev-block">
+      <div class="h-row" style="margin-bottom:var(--s2)"><h3 style="font-size:var(--fs-3)">When the proof cannot run</h3><button class="about" data-about="held_shape" data-label="the held response"></button></div>
+<pre class="solo" tabindex="0" aria-label="The held response shape">HTTP/1.1 503 Service Unavailable
+retry-after: 10
+content-type: application/json
+
+{"verdict": "HELD",
+ "reason": "denied",
+ "retry_after_s": 10,
+ "attempts": [{"n": 1, "reason": "denied", "ms": ..., "waited_ms": 0}],
+ "summary": "The proof could not run, so this answer is not proved.
+             Hold it and try again after retry_after_s."}</pre>
+      <p style="font-size:var(--fs-2);margin-top:var(--s2)">The shape the proof Lambda (<code>lambda/handler.py</code>) and <code>POST /api/prove</code> return. <span id="real-run"></span></p>
+    </div>
+    <div class="dev-block">
+      <div class="h-row" style="margin-bottom:var(--s2)"><h3 style="font-size:var(--fs-3)">In a Strands agent</h3><button class="about" data-about="strands_hook" data-label="the Strands hook"></button></div>
+<pre class="solo" tabindex="0" aria-label="Strands hook usage">from tally.strands_hook import ProveAnswers
+hook = ProveAnswers(on_held=lambda q, answer, exc: queue.save(q, answer, exc.reason))
+agent = Agent(tools=[...], hooks=[hook])  # an unproved answer is never sent</pre>
+      <p style="font-size:var(--fs-2);margin-top:var(--s2)">Without <code>on_held</code>, the hook raises <code>ProofHeld</code>, so an answer whose proof could not run cannot be sent by accident.</p>
+    </div>
+  </div>
+  <p style="font-size:var(--fs-2);margin-top:var(--s5)"><span class="nw">No keys are minted here.<button class="about" data-about="identity" data-label="keys"></button></span>
+    The review's F03 (Critical) recommends Amazon Cognito sign-in in place of keys the app signs for itself; that is the next step.
+    The <a href="index.html#api">earlier API section</a> keeps working unchanged.</p>
+</section>
+
+<!-- 8. What runs behind this --------------------------------------------------------------------- -->
+<section class="rv-sec" id="stack" aria-labelledby="stack-h">
+  <div class="h-row"><h2 id="stack-h">What runs behind this</h2></div>
+  <div class="stack-grid">
+    <img src="architecture.svg" data-dark-src="architecture-dark.svg" width="1000" height="690" alt="Architecture diagram. During the day, the web API calls one tool per event; prove_answer checks rule answers with Amazon Bedrock Automated Reasoning. In the evening a Strands Graph runs the ledger, parent notes, compliance and digest. AgentCore Code Interpreter computes the month's claim and AgentCore Memory holds what she has answered. The web tier is AWS App Runner.">
+    <div class="stack-list">
+      <div class="stack-group"><h3>The review</h3><dl>
+        <div class="item"><dt>Agent Toolkit for AWS<button class="about" data-about="stack_toolkit" data-label="Agent Toolkit for AWS"></button></dt><dd>Gave Claude Code the review skill, live AWS docs and read-only account access.</dd></div>
+        <div class="item"><dt>AWS Well-Architected Review skill<button class="about" data-about="stack_skill" data-label="the AWS Well-Architected Review skill"></button></dt><dd>Read the code against every current best practice and named the gap.</dd></div>
+        <div class="item"><dt>AWS MCP Server<button class="about" data-about="stack_mcp" data-label="AWS MCP Server"></button></dt><dd>How the coding agent fetched the skill and the live framework.</dd></div>
+        <div class="item"><dt>Claude Code<button class="about" data-about="stack_claude_code" data-label="Claude Code"></button></dt><dd>The coding agent that ran the review.</dd></div>
+      </dl></div>
+      <div class="stack-group"><h3>The guarantee</h3><dl>
+        <div class="item"><dt>Amazon Bedrock Guardrails, Automated Reasoning checks<button class="about" data-about="stack_ar" data-label="Automated Reasoning checks"></button></dt><dd>Proves an answer against the federal meal rules, written as logic.</dd></div>
+      </dl></div>
+      <div class="stack-group"><h3>The agent</h3><dl>
+        <div class="item"><dt>Amazon Bedrock, Claude Sonnet and Claude Haiku<button class="about" data-about="stack_bedrock" data-label="Amazon Bedrock"></button></dt><dd>Reads the plate photo and drafts answers.</dd></div>
+        <div class="item"><dt>Strands Agents SDK<button class="about" data-about="stack_strands" data-label="Strands Agents SDK"></button></dt><dd>Runs the day agent, the evening graph and the hook.</dd></div>
+        <div class="item"><dt>Amazon Bedrock AgentCore Memory and Code Interpreter<button class="about" data-about="stack_agentcore" data-label="AgentCore"></button></dt><dd>Remembers her answers; computes the month's claim.</dd></div>
+      </dl></div>
+      <div class="stack-group"><h3>Runs it</h3><dl>
+        <div class="item"><dt>AWS App Runner<button class="about" data-about="stack_apprunner" data-label="AWS App Runner"></button></dt><dd>Hosts the app and rechecks held questions.</dd></div>
+        <div class="item"><dt>AWS Lambda with a function URL (AWS SAM)<button class="about" data-about="stack_lambda" data-label="AWS Lambda"></button></dt><dd>The proof as a service for any agent.</dd></div>
+      </dl></div>
+      <div class="stack-group"><h3>Evidence</h3><dl>
+        <div class="item"><dt>Amazon S3 with Object Lock<button class="about" data-about="stack_s3" data-label="Amazon S3 with Object Lock"></button></dt><dd>Write-once receipts for every proof.</dd></div>
+        <div class="item"><dt>Amazon CloudWatch and Amazon SNS<button class="about" data-about="stack_alarms" data-label="CloudWatch and SNS"></button></dt><dd>Count held answers and alert when proofs keep failing.</dd></div>
+      </dl></div>
+      <div class="stack-group" style="margin:0"><h3>Reuse</h3><dl>
+        <div class="item"><dt>MCP server (Tally's rulebook)<button class="about" data-about="stack_rulebook" data-label="Tally's rulebook server"></button></dt><dd>Lets other agents read the rules Tally applies.</dd></div>
+      </dl></div>
+    </div>
+  </div>
+</section>
+
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="site rv-foot">
+  <div class="wrap">
+    <div>
+      <strong>Tally</strong> &middot; MIT licence &middot; Reviewed with the AWS Well-Architected Review skill, run in Claude Code.
+      <br>
+      <a href="index.html">Overview</a> &middot; <a href="app.html">The live demo</a> &middot; <a href="prove.html">Prove an answer</a> &middot; <a href="/docs">API reference</a>
+      <br>
+      <span class="small">Every outage on this page is simulated in Tally's own code unless it says otherwise.</span>
+    </div>
+    <div class="theme-row"><div class="theme-toggle"></div><button class="about" data-about="theme" data-label="Theme"></button></div>
+  </div>
+</footer>
+
+<script src="common.js"></script>
+<script src="disclosure.js"></script>
+<script src="reviewed.js"></script>
+<script src="review.js"></script>
+</body>
+</html>

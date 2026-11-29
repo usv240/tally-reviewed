@@ -430,9 +430,12 @@
   var VERDICT = {
     VALID: ["covered", "proved"],
     INVALID: ["critical", "contradicts a rule"], IMPOSSIBLE: ["critical", "contradicts a rule"],
-    SATISFIABLE: ["high", "needs one fact"], AMBIGUOUS: ["high", "needs one fact"],
+    SATISFIABLE: ["elevated", "needs one fact"], AMBIGUOUS: ["elevated", "needs one fact"],
     UNVERIFIED: ["neutral", "outside the rulebook"],
-    SKIPPED: ["low", "not checked"], UNCHECKED: ["low", "not checked"]
+    SKIPPED: ["low", "not checked"], UNCHECKED: ["low", "not checked"],
+    // The proof could not run, so the answer was kept rather than said. Not a verdict: the diamond
+    // and the word "held" are used for nothing else.
+    HELD: ["held", "held"]
   };
 
   /* The solver's statements in words a provider can read: camelCase split, enum prefixes dropped,
@@ -556,7 +559,15 @@
     // The receipt's provenance as short facts a reviewer scans, not two sentences: what checked
     // it, where it is kept, and the id to find the call in the account's own CloudTrail.
     var policy = (p.policy_version || "").split("/").pop();
-    var parts = p.verdict === "SKIPPED" ? ["Proving was off"] : [
+    // "Switched off" and "the service failed" are different news. Every skipped receipt used to read
+    // "Proving was off", including the ones where the proof service had failed. A failure is named
+    // as a failure, with its reason when the receipt carries one.
+    var failedAt = (p.attempts || []).filter(function (a) { return a.reason && a.reason !== "ok"; });
+    var failed = p.verdict === "SKIPPED" && (p.error || failedAt.length);
+    var parts = p.verdict === "HELD" ? ["Held: the proof could not run, so this answer was not said"]
+      : failed ? ["Not checked: the proof service failed"
+                  + (failedAt.length ? " (" + failedAt[failedAt.length - 1].reason + ")" : "")]
+      : p.verdict === "SKIPPED" ? ["Proving was switched off"] : [
       "Policy " + (policy || "unversioned"),
       "guardrail " + (p.guardrail_version || "?"),
       p.ledger && p.ledger.filed ? "filed in S3, locked until " + p.ledger.locked_until
@@ -586,13 +597,19 @@
     }
     var box = document.getElementById("ask-answer");
     if (lastAsk) {
-      var tone = { VALID: "ok", INVALID: "alert", IMPOSSIBLE: "alert", SATISFIABLE: "ask", AMBIGUOUS: "ask" }[lastAsk.verdict] || "";
+      var tone = { VALID: "ok", INVALID: "alert", IMPOSSIBLE: "alert", SATISFIABLE: "ask", AMBIGUOUS: "ask",
+                   HELD: "held" }[lastAsk.verdict] || "";
       box.hidden = false;
       box.className = "ask-answer " + tone + (lastAskFresh ? " fresh" : "");
       lastAskFresh = false;
       box.innerHTML = "";
       box.appendChild(window.h("span", { class: "who",
-        text: lastAsk.prove ? "Tally, after proving" : "Tally, without the tool" }));
+        text: lastAsk.verdict === "HELD" ? "Tally, holding the answer until it can be proved"
+          : lastAsk.prove ? "Tally, after proving" : "Tally, without the tool" }));
+      if (lastAsk.verdict === "HELD") {
+        // Code wrote this line, not the model: the proof could not run, so the draft is kept unsaid.
+        box.appendChild(window.h("span", { class: "held-badge" }, [window.levelBadge("held", "held")]));
+      }
       box.appendChild(window.h("span", { text: lastAsk.answer }));
       if (lastAsk.unsourced_numbers && lastAsk.unsourced_numbers.length) {
         // A number that is in neither her words nor the regulation came from the model's memory,
@@ -633,7 +650,8 @@
     IMPOSSIBLE: ["bad", "what she described breaks a rule"],
     SATISFIABLE: ["open", "not settled by her facts, so it will ask her"],
     AMBIGUOUS: ["open", "not settled by her facts, so it will ask her"],
-    UNVERIFIED: ["", "could not be read as a rule question, so it restates"], SKIPPED: ["", "not checked"]
+    UNVERIFIED: ["", "could not be read as a rule question, so it restates"], SKIPPED: ["", "not checked"],
+    HELD: ["held", "held: the proof could not run"]
   };
   function stepFor(e) {
     if (e.kind === "answer_drafted") {
@@ -645,7 +663,13 @@
       return [w[0], "Check " + e.attempt + ": " + w[1] + (e.latency_ms ? ", in " + (e.latency_ms / 1000).toFixed(1) + " s." : ".")];
     }
     if (e.kind === "proof_filed") return ["", "Receipt filed in Amazon S3, locked for three years."];
-    if (e.kind === "proof_error") return ["bad", "The proof service did not answer. The answer will say it is unchecked."];
+    if (e.kind === "proof_error") return ["bad", "The proof service did not answer."];
+    if (e.kind === "proof_held") {
+      return ["held", "Held: the proof could not run" + (e.reason ? " (" + e.reason + ")" : "")
+        + (e.attempts ? " after " + e.attempts + (e.attempts === 1 ? " attempt" : " attempts") : "")
+        + ". The draft is kept, not said."];
+    }
+    if (e.kind === "answer_held") return ["held", "She hears that her question is saved. It is answered once it is proved."];
     if (e.kind === "numbers_unsourced") return ["bad", "A number in the answer is in neither her words nor the regulation."];
     return null;
   }

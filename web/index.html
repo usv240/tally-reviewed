@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tally: she feeds twelve kids and files paperwork for every bite</title>
-<meta name="description" content="A hands-free agent for home child care providers. Photograph the plate, say who is here, and the meal record, the attendance, the ratio check, the parent notes and the monthly claim are done before the food is cold.">
+<title>Tally: the model drafts, the regulation decides, and now the answer waits for its proof</title>
+<meta name="description" content="Tally retries the proof, holds the answer when the proof cannot run, and delivers it proved once AWS is back. Found by the AWS Well-Architected Review skill, run in Claude Code.">
 <!-- Link preview. A shared URL with no card is the first impression wasted. -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tally">
-<meta property="og:title" content="Tally: she feeds twelve kids and files paperwork for every bite">
-<meta property="og:description" content="A hands-free agent for home child care providers. Photograph the plate, say who is here, and the meal record, the attendance, the ratio check, the parent notes and the monthly claim are done before the food is cold.">
+<meta property="og:title" content="Tally: the model drafts, the regulation decides, and now the answer waits for its proof">
+<meta property="og:description" content="Tally retries the proof, holds the answer when the proof cannot run, and delivers it proved once AWS is back. Found by the AWS Well-Architected Review skill, run in Claude Code.">
 <meta property="og:url" content="https://dtvxrkiam6.us-east-1.awsapprunner.com/">
 <meta property="og:image" content="https://dtvxrkiam6.us-east-1.awsapprunner.com/social.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Tally, built with the Strands Agents SDK on Amazon Bedrock">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Tally: she feeds twelve kids and files paperwork for every bite">
-<meta name="twitter:description" content="A hands-free agent for home child care providers. Photograph the plate, say who is here, and the meal record, the attendance, the ratio check, the parent notes and the monthly claim are done before the food is cold.">
+<meta name="twitter:title" content="Tally: the model drafts, the regulation decides, and now the answer waits for its proof">
+<meta name="twitter:description" content="Tally retries the proof, holds the answer when the proof cannot run, and delivers it proved once AWS is back. Found by the AWS Well-Architected Review skill, run in Claude Code.">
 <meta name="twitter:image" content="https://dtvxrkiam6.us-east-1.awsapprunner.com/social.png">
 
 <script>
@@ -26,40 +26,121 @@
       var m = localStorage.getItem("tally-theme");
       document.documentElement.setAttribute("data-theme", m && m !== "system" ? m : "light");
     } catch (e) {}
+    document.documentElement.classList.add("js");
   })();
 </script>
 <link rel="preload" href="fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="reviewed.css">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%230F6E56'/></svg>">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="site">
+<header class="site solid" id="top-header">
   <div class="bar">
     <a class="brand" href="index.html"><span class="mark" aria-hidden="true"></span> Tally</a>
     <nav aria-label="Main">
-      <a href="#proof">New: proofs</a>
+      <a href="review.html">The review</a>
+      <a href="review.html#simulator">Try an outage</a>
       <a href="#how">How it works</a>
-      <a href="try.html">Try it yourself</a>
       <a href="#judges">For judges</a>
-      <a href="#api">API</a>
+      <a href="review.html#developer">API</a>
     </nav>
     <div class="header-actions">
-      <div class="theme-toggle"></div>
-      <a class="btn primary" href="app.html">Open the live demo</a>
+      <div class="theme-toggle"></div><button class="about about-toggle" data-about="theme" data-label="Theme"></button>
+      <button class="theme-quick" type="button" data-theme-quick>Dark</button><button class="about about-quick" data-about="theme_quick" data-label="the theme button"></button>
+      <a class="head-link" href="review.html">Review</a>
+      <a class="btn head-demo" href="app.html">Open the live demo</a>
     </div>
   </div>
 </header>
 
-<main id="main">
+<main id="main" class="lp">
 
-<section class="hero">
-  <div class="wrap">
-    <h1>She feeds twelve kids and files paperwork for every bite. Tally does the counting.</h1>
+<section class="lp-hero" aria-labelledby="lp-h1">
+  <div class="rv-wrap lp-grid">
+    <div class="lp-copy">
+      <h1 id="lp-h1">Now the answer waits for its proof.</h1>
+      <p class="lp-sentence">
+        Tally checks a child care provider's rule questions against federal <span class="nw">law<button class="about" data-about="proof" data-label="the check against federal law"></button></span>
+        before she hears the answer. The AWS Well-Architected Review <span class="nw">skill<button class="about" data-about="wa_skill" data-label="the AWS Well-Architected Review skill"></button>,</span>
+        run in Claude Code, pointed at what happened when that check could not run. Now the answer
+        waits until it can.
+      </p>
+    </div>
+
+    <div class="lp-show">
+      <figure class="demo" id="demo" aria-label="Example: the same question during a simulated AWS outage, as it shipped and after the fix">
+        <div class="demo-top">
+          <span class="demo-tag">Example</span>
+          <span class="nw">AWS outage: on (simulated)</span><button class="about" data-about="outage_example" data-label="the simulated AWS outage"></button>
+          <span class="demo-play"><button class="linkbtn" type="button" id="demo-play">Play again</button><button class="about" data-about="play_again" data-label="Play again"></button></span>
+        </div>
+        <div class="seg-row">
+          <div class="seg" role="radiogroup" aria-label="Which version of Tally" data-pos="1">
+            <span class="seg-thumb" aria-hidden="true"></span>
+            <button type="button" role="radio" aria-checked="false" tabindex="-1" data-version="before">As it shipped</button>
+            <button type="button" role="radio" aria-checked="true" tabindex="0" data-version="after">After the fix</button>
+          </div>
+          <button class="about" data-about="versions" data-label="As it shipped and After the fix"></button>
+        </div>
+        <div class="msg">
+          <p class="msg-q"><span class="msg-who">She asks</span> <span id="demo-q">Can I serve the strawberry yogurt cups as the meat alternate at snack?</span></p>
+          <!-- The three replies are real outputs, recorded on 29 November 2026 from this build:
+               POST /api/demo/outage with fault "throttle" for the yogurt case (october.she_hears and
+               reviewed.she_hears), then POST /api/demo/recover with its held token (she_hears, from
+               "Checked now" to the end of the rule; verdict INVALID). Nothing here calls the network. -->
+          <div class="msg-layers">
+            <div class="msg-layer" data-state="before" data-heading="As it shipped">
+              <div class="msg-head"><span class="msg-who">Tally says</span><span class="badge low"><span class="shape" aria-hidden="true">&#x25CF;</span><span>not checked</span></span></div>
+              <p class="msg-text">Yes. Yogurt credits as a meat alternate and 17 grams is under the 23 gram limit.</p>
+              <p class="msg-cap bad"><span class="shape" aria-hidden="true">&#x2B23;</span><span>The check failed, so this went out unchecked.</span><button class="about" data-about="not_checked" data-label="not checked"></button></p>
+            </div>
+            <div class="msg-layer" data-state="held" data-heading="After the fix, while the proof cannot run">
+              <div class="msg-head"><span class="msg-who">Tally says</span><span class="badge held"><span class="shape" aria-hidden="true">&#x25C6;</span><span>held</span></span></div>
+              <p class="msg-text">I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.</p>
+              <div class="hold-line" aria-hidden="true"><span></span></div>
+              <p class="msg-cap"><span data-hold-caption>Saved for checking.</span><button class="about" data-about="held" data-label="held"></button></p>
+            </div>
+            <div class="msg-layer on" data-state="after" data-heading="After the fix, once the proof runs">
+              <div class="msg-head"><span class="msg-who">Tally says</span><span class="badge critical"><span class="shape" aria-hidden="true">&#x2B23;</span><span>contradicts</span></span></div>
+              <p class="msg-text">Checked now, the rule says: Yogurt is creditable as a meat alternate only if it contains no more than 12 grams of added sugars per 6 ounces.</p>
+              <p class="msg-cap"><span data-after-caption>Held, then checked and delivered.</span></p>
+            </div>
+          </div>
+        </div>
+        <p class="visually-hidden" aria-live="polite" id="demo-live"></p>
+      </figure>
+    </div>
+
+    <div class="lp-actions">
+      <a class="btn primary wide" href="review.html#simulator">Try it during an outage</a>
+      <a class="textlink" href="review.html">Read the review report</a>
+    </div>
+  </div>
+</section>
+
+<section class="lp-strip" aria-label="The review in three lines">
+  <div class="rv-wrap">
+    <ul>
+      <li><strong>Reviewed by<button class="about" data-about="reviewed_by" data-label="Reviewed by"></button></strong>
+        the AWS Well-Architected Review skill, run in Claude Code<span data-fill="reviewed"></span>.</li>
+      <li><strong>Found<button class="about" data-about="found" data-label="Found"></button></strong>
+        "A Bedrock or guardrail outage silently turns every rule answer unchecked, and nobody is told."<span data-fill="found"></span></li>
+      <li><strong>Now<button class="about" data-about="now_measured" data-label="Now"></button></strong>
+        <span data-fill="now">A proof that cannot run holds the answer, and she hears that it is saved. The outage test that measures it is still running; its results will appear here.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="lp-minute" id="minute" aria-labelledby="minute-h">
+  <div class="rv-wrap">
+    <h2 id="minute-h">What Tally is, in one minute</h2>
     <p class="lede">
-      A hands-free agent for home child care providers. Photograph the plate, say who is here, and
+      She feeds twelve kids and files paperwork for every bite. Tally does the counting: a hands-free
+      agent for home child care providers. Photograph the plate, say who is here, and
       the meal record, the attendance, the ratio check, the notes home and the monthly claim are
       done, correctly, before the food is cold.
     </p>
@@ -482,7 +563,7 @@ uvicorn tally.api:app --port 8001</pre>
 
 </main>
 
-<footer class="site">
+<footer class="site rv-foot">
   <div class="wrap">
     <div>
       <strong>Tally</strong> &middot; MIT licence &middot; Built for the AWS Agents for Humans
@@ -496,12 +577,15 @@ uvicorn tally.api:app --port 8001</pre>
       <span class="small">Rosa's Family Child Care and every child are fictional. Photograph credits
       are in the repository.</span>
     </div>
-    <div class="theme-toggle"></div>
+    <div class="theme-row"><div class="theme-toggle"></div><button class="about" data-about="theme" data-label="Theme"></button></div>
   </div>
 </footer>
 
 <script src="apitry.js"></script>
 <script src="infotips.js"></script>
 <script src="common.js"></script>
+<script src="disclosure.js"></script>
+<script src="reviewed.js"></script>
+<script src="landing.js"></script>
 </body>
 </html>

@@ -176,3 +176,10 @@ blockquote.rule { margin: 0; padding: var(--s2) var(--s3); border-radius: var(--
 .proof .stakes .why { flex: 1 1 22rem; }
 .proof .stakes .why .info { margin-left: 4px; vertical-align: -3px; }
 .proof .stamp .sep { padding: 0 6px; opacity: .6; }
+
+/* Held: the proof could not run, so the answer is kept and she hears that it is saved. Its own
+   tone and its own shape (a diamond), so a hold never reads as a pass or as a contradiction. */
+.ask-answer.held { border-color: var(--held); background: var(--held-soft); }
+.ask-answer .held-badge { display: block; margin: 0 0 var(--s2); }
+.ask-steps li.held::before { background: var(--held); border-radius: 1px; transform: rotate(45deg); }
+.verdict.held { color: var(--held); }
