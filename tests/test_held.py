@@ -444,3 +444,21 @@ def test_named_foods_use_her_vocabulary():
 
     items, _ = foods_named("the usual crackers and apple", {"the usual crackers": "whole grain crackers"})
     assert {i.component.value for i in items} >= {"grain", "fruit"}
+
+
+def test_receipt_unfiled_emits_metric(monkeypatch, capsys):
+    """The sixth alarm F04 names, ledger filed False, needs a metric outside memory."""
+    from datetime import datetime
+
+    from tally import ledger
+    from tally.models import Proof
+
+    class Broken:
+        def put_object(self, **kw):
+            raise OSError("bucket unreachable")
+    monkeypatch.setenv("TALLY_LEDGER_BUCKET", "b")
+    monkeypatch.setattr(ledger, "_s3", lambda: Broken())
+    p = Proof(id="proof-1", provider_id="p", at=datetime(2026, 11, 29), question=Q, answer=DRAFT, verdict="VALID")
+    assert ledger.file(p, "p")["filed"] is False
+    lines = [json.loads(x) for x in capsys.readouterr().out.splitlines() if x.startswith('{"_aws"')]
+    assert any("ReceiptUnfiled" in x for x in lines)

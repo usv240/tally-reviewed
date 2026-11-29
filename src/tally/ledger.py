@@ -72,6 +72,11 @@ def file(proof, provider_id: str) -> dict:
         until = (proof.at + timedelta(days=RETENTION_DAYS)).date().isoformat()
         return {"filed": True, "bucket": b, "key": key, "locked_until": until}
     except Exception as exc:
+        # A receipt that could not be filed is still shown, marked unfiled. The review's F04 found
+        # that this, too, was known only in memory; now it is a metric with an alarm on it.
+        from tally import observability
+
+        observability.metric("ReceiptUnfiled", reason=type(exc).__name__)
         return {"filed": False, "reason": f"{type(exc).__name__}: {str(exc)[:160]}"}
 
 
