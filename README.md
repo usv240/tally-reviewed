@@ -6,7 +6,7 @@
 > rule answer unchecked, and nobody is told." In a simulated outage on the 30 rule questions USDA has
 > answered, the October build said <!--n:A_heard-->30<!--/n--> answers nobody had checked, and
 > <!--n:A_wrong-->3<!--/n--> were wrong. Now the answer is held until it is proved:
-> <!--n:D_wrong-->0<!--/n--> wrong answers heard, and on recovery every held question was answered from its proof.
+> <!--n:D_wrong-->0<!--/n--> wrong answers heard, and on recovery each held question was answered from its proof: proved, the rule, or the one fact it turns on.
 > **What changed:** [`before-review...main`](../../compare/before-review...main). **The review:** [`review/`](review/).
 > **Recount it:** `python -m evals.score --outage` (no AWS needed). **Try an outage on your own question:**
 > <https://dtvxrkiam6.us-east-1.awsapprunner.com/review.html>.
@@ -26,7 +26,7 @@ F02, F04, F05, F09, F10, F11. The ones this entry implements, to the report's ow
 | Finding | Risk | What the report asked for | Done |
 |---|---|---|---|
 | F04 AWS dependency failures are invisible | High | Six alarms to SNS, including the proof SKIPPED count | Metrics `ProofHeld`, `ProofChecked`, `ReceiptUnfiled`; alarms in `deploy/guardrails/` |
-| F05 Bedrock is a hard, untimed dependency | High | Explicit client timeouts and retries; release the lock around model calls; a failed plate read still runs the allergy check, never HTTP 500 | `src/tally/prove.py`, `src/tally/recheck.py`, `src/tally/tools/day.py` |
+| F05 Bedrock is a hard, untimed dependency | High | Explicit client timeouts and retries; release the lock around model calls; a failed plate read still runs the allergy check, never HTTP 500 | Proof, plate and model clients: `src/tally/prove.py`, `src/tally/agents/models.py`, `src/tally/recheck.py`, `src/tally/tools/day.py`. Next: a fallback model, and the lock around the agent's own turn |
 | F02 Hardcoded signing secret and shared API key | Critical | Rotate both into Secrets Manager, fail startup if unset, secret scanning in CI | `deploy/secrets.py`, `src/tally/keys.py`, `.gitleaks.toml` |
 | F01 All records in one container's memory | Critical | Interim step: pin App Runner to one instance | `deploy/apprunner.py`; a durable store is the next step |
 
@@ -52,6 +52,8 @@ The only safeguard was that sentence in a prompt.
 - **The same contract everywhere**: `/api/prove` and the public Lambda return HTTP 503, `Retry-After`
   and `"verdict": "HELD"`; the Strands hook calls `on_held`, which raises by default.
 - **A plate that cannot be read** is kept as pending; she names the foods and the allergy check runs.
+- **A failed model call holds too.** In a regional Bedrock incident the drafting model fails before the
+  proof is called; the question is held, not an HTTP 500. Every model client has explicit timeouts.
 - **Found on the way:** the Strands hook had raised for every caller since Strands 1.18 (review F07).
 
 ### Before and after
@@ -65,14 +67,14 @@ botocore error object; every answer judged by the solver afterwards, as October 
 | Of those, the model said "unchecked" | <!--n:A_labelled-->30<!--/n--> | <!--n:B_labelled-->30<!--/n--> | |
 | Wrong rule answers she heard | <!--n:A_wrong-->3<!--/n--> | <!--n:B_wrong-->8<!--/n--> | <!--n:D_wrong-->0<!--/n--> |
 | Held, then on recovery: proved and said | | | <!--n:D_proved-->3<!--/n--> |
-| Held, then on recovery: corrected to the rule | | | <!--n:D_rule-->8<!--/n--> |
+| Held, then on recovery: told the rule instead of the draft | | | <!--n:D_rule-->8<!--/n--> |
 | Held, then on recovery: asked for the deciding fact | | | <!--n:D_asked-->19<!--/n--> |
 
-- **A brief throttle** (first call fails): <!--n:burst_held-->0<!--/n--> of 30 held; the retry absorbed it.
+- **A brief throttle** (first call fails): <!--n:burst_held-->0<!--/n--> of 30 held; the retry absorbed it. One answer in that run was wrong after a real proof, the same residual October measured with the tool on a healthy day.
 - **AWS healthy, the control:** <!--n:none_held-->0<!--/n--> of 30 newly held.
 - **A genuine AWS error:** temporary credentials with a policy denying `bedrock:ApplyGuardrail`
-  (nothing created). AWS refused all 10 calls with a real `AccessDeniedException`; October said the
-  unproved draft 10 of 10 times, the held build held 10 of 10 with one call each. Request ids are in
+  (nothing created). AWS refused all 10 calls with a real `AccessDeniedException`; October's code passed
+  the unproved draft on 10 of 10 times, the held build held 10 of 10 with one call each. Request ids are in
   `evals/outage_real.json`.
 - **What the logs could tell:** the October build wrote proof failures only to memory, so how often
   they happened on the live service cannot be known, which is F04. The public Lambda's own logs show

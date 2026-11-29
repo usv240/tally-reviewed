@@ -50,12 +50,26 @@ def outage() -> int:
     bu = s("D_burst")
     if bu:
         print(f"A brief throttle (first call fails), held build: {bu['held']} of {bu['n']} held, "
-              f"{bu['proved_heard']} proved and heard")
+              f"{bu['proved_heard']} proved and heard, {bu['wrong_heard']} wrong heard")
     dn, an = s("D_none"), s("A_none")
     if dn and an:
         print(f"Control, AWS healthy: held build held {dn['held']} of {dn['n']}; wrong answers heard "
               f"{an['wrong_heard']} October, {dn['wrong_heard']} held; median {an['median_seconds']} s "
               f"October, {dn['median_seconds']} s held")
+    # Model drafts vary run to run, so October and the held build were each run twice. Both runs are
+    # printed rather than averaged: the claim is about the range, not one draw.
+    a2, d2, an2, dn2 = s("A_throttle_r2"), s("D_throttle_r2"), s("A_none_r2"), s("D_none_r2")
+    if a2 and d2:
+        print("Second run of the same designs, same faults (model drafts vary):")
+        print(f"  outage, October: heard unchecked {a.get('heard_unchecked')} and {a2.get('heard_unchecked')}; "
+              f"said unchecked {a.get('labelled_unchecked')} and {a2.get('labelled_unchecked')}; "
+              f"wrong {a.get('wrong_heard')} and {a2.get('wrong_heard')}")
+        print(f"  outage, held:    heard unchecked {d.get('heard_unchecked')} and {d2.get('heard_unchecked')}; "
+              f"wrong {d.get('wrong_heard')} and {d2.get('wrong_heard')}; held {d.get('held')} and {d2.get('held')}")
+        if an2 and dn2:
+            print(f"  healthy, wrong answers heard: October {an.get('wrong_heard')} and {an2.get('wrong_heard')}, "
+                  f"held {dn.get('wrong_heard')} and {dn2.get('wrong_heard')}; newly held "
+                  f"{dn.get('held')} and {dn2.get('held')}")
     real = r.get("real") or {}
     if real:
         print(f"Genuine AWS error: {real.get('summary')}")

@@ -162,9 +162,9 @@ def run_current(case: dict, design: str, fault: str) -> dict:
     return row
 
 
-def run(design: str, fault: str, limit: int | None = None) -> Path:
+def run(design: str, fault: str, limit: int | None = None, repeat: int = 1) -> Path:
     RUNS.mkdir(exist_ok=True)
-    path = RUNS / f"{design}_{fault}.jsonl"
+    path = RUNS / (f"{design}_{fault}.jsonl" if repeat == 1 else f"{design}_{fault}_r{repeat}.jsonl")
     done = _done(path)
     cases = CASES["cases"][:limit] if limit else CASES["cases"]
     for c in cases:
@@ -244,9 +244,10 @@ def main() -> int:
     ap.add_argument("--fault", choices=["none", "burst", "throttle", "denied"], default="throttle")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--merge", action="store_true")
+    ap.add_argument("--repeat", type=int, default=1, help="a second run of the same design and fault")
     a = ap.parse_args()
     if a.design:
-        run(a.design, a.fault, a.limit)
+        run(a.design, a.fault, a.limit, a.repeat)
     if a.merge or not a.design:
         out = merge()
         for k, v in out["runs"].items():
