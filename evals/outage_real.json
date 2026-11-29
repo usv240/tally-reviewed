@@ -2,7 +2,7 @@
  "generated": "2026-11-29 19:11 UTC",
  "n": 10,
  "how": "sts:GetFederationToken with an inline policy denying bedrock:ApplyGuardrail; nothing created",
- "summary": "10 real AccessDeniedException responses from AWS. October said the unproved draft 10 of 10 times; the reviewed build held 10 of 10, with at most 1 call each (a refusal is not retried).",
+ "summary": "10 real AccessDeniedException responses from AWS. October's code passed the unproved draft on 10 of 10 times; the reviewed build held 10 of 10, with at most 1 call each (a refusal is not retried).",
  "rows": [
   {
    "id": "yogurt_sugar_17",

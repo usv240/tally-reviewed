@@ -80,8 +80,13 @@ botocore error object; every answer judged by the solver afterwards, as October 
   they happened on the live service cannot be known, which is F04. The public Lambda's own logs show
   0 throttling, quota or service-unavailable errors in the last 60 days.
 
-The model said "unchecked" every time it was asked to. Three wrong answers still reached her. A label
-is not a check.
+**Run twice, because model drafts vary.** In a second run of the same outage, October's agent said
+"unchecked" <!--n:A2_labelled-->27<!--/n--> times of 30 and <!--n:A2_wrong-->2<!--/n--> wrong answers reached her; the held
+build again held all 30 and served <!--n:D2_wrong-->0<!--/n--> wrong. With AWS healthy, each build served one wrong answer
+in the second run, the residual October measured with the tool.
+
+Told to say "unchecked", the model did so 30 times of 30 in one run and 27 in the other, and wrong
+answers still reached her both times. A label is not a check.
 
 **What stays the same:** the solver, the policy, the rulebook, the allergy rules and the claim
 arithmetic. Held questions live in the same in-memory store as everything else, so they last until

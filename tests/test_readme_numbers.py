@@ -25,6 +25,8 @@ def expected() -> dict:
         "D_proved": s["D_throttle"]["held_then_proved"], "D_rule": s["D_throttle"]["held_then_rule_told"],
         "D_asked": s["D_throttle"]["held_then_undecided"],
         "burst_held": s["D_burst"]["held"], "none_held": s["D_none"]["held"],
+        "A2_labelled": s["A_throttle_r2"]["labelled_unchecked"], "A2_wrong": s["A_throttle_r2"]["wrong_heard"],
+        "D2_wrong": s["D_throttle_r2"]["wrong_heard"],
     }
 
 

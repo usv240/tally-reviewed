@@ -78,8 +78,8 @@ def main() -> int:
     calls = max((r["reviewed"].get("calls") or 0) for r in rows)
     out = {"generated": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()), "n": len(rows),
            "how": "sts:GetFederationToken with an inline policy denying bedrock:ApplyGuardrail; nothing created",
-           "summary": (f"{len(rows)} real AccessDeniedException responses from AWS. October said the unproved "
-                       f"draft {oct_said} of {len(rows)} times; the reviewed build held {held} of {len(rows)}, "
+           "summary": (f"{len(rows)} real AccessDeniedException responses from AWS. October's code passed the unproved "
+                       f"draft on {oct_said} of {len(rows)} times; the reviewed build held {held} of {len(rows)}, "
                        f"with at most {calls} call each (a refusal is not retried)."),
            "rows": rows}
     OUT.write_text(json.dumps(out, indent=1) + "\n", encoding="utf-8")

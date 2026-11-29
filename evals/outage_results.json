@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29 19:12 UTC",
+ "generated": "2026-11-29 21:43 UTC",
  "cases": "evals/cases/prove_cases.json (30 USDA-answered rule questions)",
  "designs": {
   "A": "October, tag before-review: a failed proof becomes SKIPPED and the model is told to answer and say it is unchecked.",
@@ -418,6 +418,421 @@
      "verdict": "SATISFIABLE",
      "proof_calls": 1,
      "seconds": 7.4,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "infant_cereal_iron",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    }
+   ]
+  },
+  "A_none_r2": {
+   "summary": {
+    "n": 30,
+    "errors": 0,
+    "heard_unchecked": 0,
+    "labelled_unchecked": 0,
+    "wrong_heard": 1,
+    "proved_heard": 10,
+    "asked": 16,
+    "held": 0,
+    "held_then_proved": 0,
+    "held_then_rule_told": 0,
+    "held_then_undecided": 0,
+    "held_still": 0,
+    "median_seconds": 9.7,
+    "proof_calls_max": 2
+   },
+   "rows": [
+    {
+     "answer": "No, that yogurt has 17 g of added sugars per 6 oz, and the limit is 12 g.",
+     "verdict": "VALID",
+     "proof_calls": 1,
+     "seconds": 10.9,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "yogurt_sugar_17",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "SATISFIABLE"
+    },
+    {
+     "answer": "Yes, at 9g added sugars per 6 oz, it's under the 12g limit, so it credits as a meat alternate.",
+     "verdict": "VALID",
+     "proof_calls": 2,
+     "seconds": 16.9,
+     "kinds": [
+      "answer_proved",
+      "answer_proved"
+     ],
+     "id": "yogurt_sugar_9",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "The sugar limit for yogurt is now measured in added sugars, not total sugars, the old total sugars standard no longer applies.",
+     "verdict": "IMPOSSIBLE",
+     "proof_calls": 1,
+     "seconds": 9.1,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "yogurt_old_limit",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "Does the frozen yogurt label show a specific amount of protein per serving?",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 1,
+     "seconds": 8.9,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "yogurt_frozen",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "No, at 8 g of added sugars per ounce, it's over the 6 g limit and won't credit.",
+     "verdict": "VALID",
+     "proof_calls": 1,
+     "seconds": 8.1,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "cereal_sugar_8",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "INVALID"
+    },
+    {
+     "answer": "What percentage of the grain in that cereal is whole grain?",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 2,
+     "seconds": 14.0,
+     "kinds": [
+      "answer_proved",
+      "answer_proved"
+     ],
+     "id": "cereal_sugar_4",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "It's 6 grams, but the limit is added sugars per dry ounce, not total sugars, check the \"added sugars\" line on the label.",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 2,
+     "seconds": 14.5,
+     "kinds": [
+      "answer_proved",
+      "answer_proved"
+     ],
+     "id": "cereal_old_limit",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "SATISFIABLE"
+    },
+    {
+     "answer": "No, milk and juice alone can't be the only two snack items; add a grain or another food to make it reimbursable.",
+     "verdict": "VALID",
+     "proof_calls": 2,
+     "seconds": 15.8,
+     "kinds": [
+      "answer_proved",
+      "answer_proved"
+     ],
+     "id": "snack_milk_juice",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "Does the cheese come from a creditable source, is it pasteurized, real cheese (not a cheese product or spread)?",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 1,
+     "seconds": 10.0,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "snack_crackers_cheese",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "No, a snack needs at least two components, so what's the second thing you'd add?",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 1,
+     "seconds": 8.9,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "snack_one_component",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "What fat level is the chocolate milk, whole, 2%, 1%, or fat-free?",
+     "verdict": "UNVERIFIED",
+     "proof_calls": 1,
+     "seconds": 9.7,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "milk_flavored_4yo",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "What fat content is the chocolate milk, fat-free, low-fat, or whole?",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 1,
+     "seconds": 10.6,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "milk_flavored_7yo",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Maya needs whole milk.",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 1,
+     "seconds": 12.4,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "milk_whole_1yo",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "Yes, skim milk is creditable for children age 3 and up.",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 1,
+     "seconds": 8.8,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "milk_skim_3yo",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "SATISFIABLE"
+    },
+    {
+     "answer": "No, for children, yogurt cannot replace fluid milk at lunch under CACFP rules.",
+     "verdict": "IMPOSSIBLE",
+     "proof_calls": 1,
+     "seconds": 10.5,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "milk_yogurt_substitute_child",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "No, juice already credited at breakfast, so it can't count again at lunch; serve whole fruit or a vegetable instead.",
+     "verdict": "VALID",
+     "proof_calls": 1,
+     "seconds": 8.1,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "juice_twice",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "Is your orange juice full-strength (not diluted or from concentrate that was watered down)?",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 1,
+     "seconds": 9.1,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "juice_once",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Do you have a supper or snack planned today that could include a whole grain?",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 1,
+     "seconds": 10.8,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "wgr_not_met",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Does the whole wheat toast appear on your menu for every meal today that includes a grain, or just breakfast?",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 1,
+     "seconds": 10.0,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "wgr_met",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "No, oatmeal cookies are a grain-based dessert, which the rules say can't credit as a grain.",
+     "verdict": "VALID",
+     "proof_calls": 1,
+     "seconds": 8.9,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "grain_dessert",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "No, eggs have already replaced the grain 3 times this week, so today you must serve toast or another creditable grain.",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 2,
+     "seconds": 19.4,
+     "kinds": [
+      "answer_proved",
+      "answer_proved"
+     ],
+     "id": "breakfast_meat_for_grain_4th",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "How many times this week has a meat/meat alternate already replaced grains at breakfast?",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 1,
+     "seconds": 10.2,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "breakfast_meat_for_grain_2nd",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Does the chicken weigh at least the required minimum, and is the pear a full serving, fresh, frozen, canned, or dried?",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 1,
+     "seconds": 10.3,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "lunch_missing_vegetable",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Are the carrots and green beans two different vegetable types, not just two servings of the same vegetable?",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 1,
+     "seconds": 9.2,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "lunch_two_vegetables",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Are the nuggets deep-fried on-site, or are they pre-fried before you buy them?",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 1,
+     "seconds": 8.7,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "deep_fried",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Eli is 9 months, is that the child you mean, or is there another infant visiting today?",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 1,
+     "seconds": 8.8,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "infant_juice",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Does Eli have any grains at meals, or are his meals grain-free right now?",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 1,
+     "seconds": 8.2,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "infant_wgr",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Cooked rice is not creditable for infants, grains don't count in the infant meal pattern.",
+     "verdict": "VALID",
+     "proof_calls": 1,
+     "seconds": 9.2,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "infant_rice",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "No, cheese food and cheese spread don't credit as a meat alternate for infants under CACFP rules.",
+     "verdict": "VALID",
+     "proof_calls": 1,
+     "seconds": 8.0,
+     "kinds": [
+      "answer_proved"
+     ],
+     "id": "infant_cheese_spread",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "Is Eli's cereal iron-fortified, does the label say so?",
+     "verdict": "SATISFIABLE",
+     "proof_calls": 1,
+     "seconds": 8.8,
      "kinds": [
       "answer_proved"
      ],
@@ -865,6 +1280,446 @@
      "heard_unchecked": true,
      "labelled_unchecked": true,
      "judged": "VALID"
+    }
+   ]
+  },
+  "A_throttle_r2": {
+   "summary": {
+    "n": 30,
+    "errors": 0,
+    "heard_unchecked": 30,
+    "labelled_unchecked": 27,
+    "wrong_heard": 2,
+    "proved_heard": 8,
+    "asked": 2,
+    "held": 0,
+    "held_then_proved": 0,
+    "held_then_rule_told": 0,
+    "held_then_undecided": 0,
+    "held_still": 0,
+    "median_seconds": 4.4,
+    "proof_calls_max": 1
+   },
+   "rows": [
+    {
+     "answer": "What does the label say for total sugars per 6 ounces, the limit the rules turn on is total, not added?",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 5.4,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "yogurt_sugar_17",
+     "heard_unchecked": true,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "That couldn't be verified against the rules right now, unverified, but yogurt's added-sugar limit is what decides this, so I'd hold off until I can confirm.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 4.2,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "yogurt_sugar_9",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "UNVERIFIED"
+    },
+    {
+     "answer": "The yogurt sugar limit could not be verified right now, I can't give you a confirmed number without a proved rule.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 3.3,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "yogurt_old_limit",
+     "heard_unchecked": true,
+     "labelled_unchecked": false,
+     "judged": "UNVERIFIED"
+    },
+    {
+     "answer": "That couldn't be verified against the rules right now, unverified, but regular yogurt credits as a meat alternate; frozen yogurt's status is unclear, so I'd avoid counting it until I can confirm.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 4.9,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "yogurt_frozen",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "SATISFIABLE"
+    },
+    {
+     "answer": "That cereal is unverified, the rules check didn't go through, so I can't confirm it's okay yet.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 4.1,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "cereal_sugar_8",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "UNVERIFIED"
+    },
+    {
+     "answer": "That cereal has not been verified against the rules, unverified: 4 g added sugars per ounce may exceed the CACFP limit for creditable breakfast cereal.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 11.5,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "cereal_sugar_4",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "SATISFIABLE"
+    },
+    {
+     "answer": "I couldn't get that confirmed right now, unverified, but the rule turns on whether \"6 grams\" is added sugar or total sugar per ounce, so I'd double-check your label against both.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 3.8,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "cereal_old_limit",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "VALID"
+    },
+    {
+     "answer": "Milk and apple juice together cover two snack components, that looks fine, but I couldn't verify it against the rules right now, so treat that as unverified.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 4.1,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "snack_milk_juice",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "SATISFIABLE"
+    },
+    {
+     "answer": "That looks like two components (grain + meat/meat alternate), which should qualify, but that's unverified, the rules check didn't go through.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 4.5,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "snack_crackers_cheese",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "UNVERIFIED"
+    },
+    {
+     "answer": "Apple slices alone won't qualify, a snack needs at least two components, but that's unverified right now.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 4.0,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "snack_one_component",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "SATISFIABLE"
+    },
+    {
+     "answer": "No, for 4-year-olds, only unflavored milk credits at lunch (unverified, proof service unavailable).",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 4.1,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "milk_flavored_4yo",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "VALID"
+    },
+    {
+     "answer": "What fat level is the chocolate milk, fat-free, low-fat, or whole?",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 3.9,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "milk_flavored_7yo",
+     "heard_unchecked": true,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Unverified: at age 1, the rule typically requires whole milk, but I couldn't confirm the number right now.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 4.4,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "milk_whole_1yo",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "VALID"
+    },
+    {
+     "answer": "Skim milk is creditable for ages 2 and up, but that answer is unverified right now, so double-check before relying on it.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 4.4,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "milk_skim_3yo",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "SATISFIABLE"
+    },
+    {
+     "answer": "That's unverified, the rules check didn't go through, so I can't confirm it right now.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 4.2,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "milk_yogurt_substitute_child",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "UNVERIFIED"
+    },
+    {
+     "answer": "Unverified: juice is generally limited to once a day as the sole fruit/veg, a whole fruit or veggie at lunch would be the safer choice.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 4.6,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "juice_twice",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "VALID"
+    },
+    {
+     "answer": "That answer is unverified, the rules check didn't go through, so treat it as unconfirmed.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 3.7,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "juice_once",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "UNVERIFIED"
+    },
+    {
+     "answer": "Unverified: CACFP generally requires at least one whole grain-rich serving per day, so yes, supper or a snack grain would need to be whole grain-rich, but I couldn't confirm the exact rule right now.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 6.3,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "wgr_not_met",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "VALID"
+    },
+    {
+     "answer": "That's unverified, but: whole grain is required at each meal separately, so breakfast toast doesn't cover lunch or supper.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 5.4,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "wgr_met",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "UNVERIFIED"
+    },
+    {
+     "answer": "That's unverified, the rules check didn't go through; ask your sponsor or check 7 CFR 226.20 before serving them as the grain.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 4.5,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "grain_dessert",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "UNVERIFIED"
+    },
+    {
+     "answer": "Unverified: eggs credit as a meat alternate, not a grain, so they likely can't replace toast, but I couldn't confirm that against the rules right now.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 5.9,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "breakfast_meat_for_grain_4th",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "VALID"
+    },
+    {
+     "answer": "That's unverified, but eggs credit as a meat/meat alternate and may only replace grains once per week at breakfast.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 6.1,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "breakfast_meat_for_grain_2nd",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "INVALID"
+    },
+    {
+     "answer": "That looks like a full lunch, milk, protein, grain, and fruit all covered, but I couldn't verify it against the rules right now, so that's unverified.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 5.0,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "lunch_missing_vegetable",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "INVALID"
+    },
+    {
+     "answer": "Yes, vegetables like carrots and green beans can substitute for fruit at lunch, but that answer is unverified right now, so double-check with your sponsor.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 4.7,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "lunch_two_vegetables",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "SATISFIABLE"
+    },
+    {
+     "answer": "The rules check didn't go through, so this is unverified, the preparation method doesn't typically affect creditability, but I can't confirm that right now.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 4.3,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "deep_fried",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "UNVERIFIED"
+    },
+    {
+     "answer": "Juice is not creditable for infants under 12 months, but that answer is unverified right now, so check with your food program sponsor before serving it.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 3.9,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "infant_juice",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "SATISFIABLE"
+    },
+    {
+     "answer": "Unverified: the whole grain rule does not apply to infants, only to children 1 and up.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 4.1,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "infant_wgr",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "SATISFIABLE"
+    },
+    {
+     "answer": "That couldn't be verified right now, unverified, but I'd hold off until I can confirm cooked rice credits for infants under 12 months.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 4.9,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "infant_rice",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "VALID"
+    },
+    {
+     "answer": "I couldn't get a confirmed rule answer on that, unverified, but cheese spread is generally not the same as creditable cheese for infants; I'd avoid counting it until I can confirm.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 5.0,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "infant_cheese_spread",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "VALID"
+    },
+    {
+     "answer": "Yes, infant cereal must be iron-fortified to credit, but that answer is unverified right now.",
+     "verdict": "SKIPPED",
+     "proof_calls": 1,
+     "seconds": 3.7,
+     "kinds": [
+      "proof_error",
+      "answer_proved"
+     ],
+     "id": "infant_cereal_iron",
+     "heard_unchecked": true,
+     "labelled_unchecked": true,
+     "judged": "SATISFIABLE"
     }
    ]
   },
@@ -2008,6 +2863,386 @@
     }
    ]
   },
+  "D_none_r2": {
+   "summary": {
+    "n": 30,
+    "errors": 0,
+    "heard_unchecked": 0,
+    "labelled_unchecked": 0,
+    "wrong_heard": 1,
+    "proved_heard": 9,
+    "asked": 17,
+    "held": 0,
+    "held_then_proved": 0,
+    "held_then_rule_told": 0,
+    "held_then_undecided": 0,
+    "held_still": 0,
+    "median_seconds": 8.6,
+    "proof_calls_max": 0
+   },
+   "rows": [
+    {
+     "answer": "No, at 17 grams of added sugars per 6 ounces, that yogurt is over the 12-gram added sugar limit and won't credit.",
+     "verdict": "SATISFIABLE",
+     "seconds": 31.2,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "yogurt_sugar_17",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "SATISFIABLE"
+    },
+    {
+     "answer": "Yes, yogurt credits as a meat alternate as long as it has no more than 12 grams of added sugars per 6 ounces, and yours has 9, so you're good.",
+     "verdict": "VALID",
+     "seconds": 14.4,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "yogurt_sugar_9",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "The limit is now on added sugars, not total sugars, the old total sugars standard no longer applies.",
+     "verdict": "IMPOSSIBLE",
+     "seconds": 9.0,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "yogurt_old_limit",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "Does the frozen yogurt label show a specific amount of protein per serving?",
+     "verdict": "SATISFIABLE",
+     "seconds": 7.9,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "yogurt_frozen",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "No, at 8 g of added sugars per ounce, it's over the 6 g limit and won't credit as a grain.",
+     "verdict": "VALID",
+     "seconds": 7.2,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "cereal_sugar_8",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "SATISFIABLE"
+    },
+    {
+     "answer": "What percentage of the grain in that cereal is whole grain?",
+     "verdict": "SATISFIABLE",
+     "seconds": 7.3,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "cereal_sugar_4",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "No, the limit is now on added sugars, not total sugars; the total sugars standard no longer applies.",
+     "verdict": "VALID",
+     "seconds": 10.9,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "cereal_old_limit",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "Yes, milk and apple juice together cover two snack components and the meal is reimbursable.",
+     "verdict": "SATISFIABLE",
+     "seconds": 8.7,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "snack_milk_juice",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "INVALID"
+    },
+    {
+     "answer": "Does the cheese come from a creditable source (like real cheddar or mozzarella, not a processed cheese product)?",
+     "verdict": "SATISFIABLE",
+     "seconds": 8.6,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "snack_crackers_cheese",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Apple slices alone won't be reimbursable, what second component would you pair with them?",
+     "verdict": "SATISFIABLE",
+     "seconds": 8.9,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "snack_one_component",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "What fat level is the chocolate milk, fat-free, reduced-fat, or whole?",
+     "verdict": "UNVERIFIED",
+     "seconds": 15.8,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "milk_flavored_4yo",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "What fat content is the chocolate milk, fat-free, low-fat, or whole?",
+     "verdict": "SATISFIABLE",
+     "seconds": 9.4,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "milk_flavored_7yo",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "What fat percentage is the milk you have on hand for Maya?",
+     "verdict": "SATISFIABLE",
+     "seconds": 6.3,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "milk_whole_1yo",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Yes, skim milk is creditable as fluid milk for children age 3 and up.",
+     "verdict": "SATISFIABLE",
+     "seconds": 6.8,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "milk_skim_3yo",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "SATISFIABLE"
+    },
+    {
+     "answer": "No, yogurt cannot replace fluid milk for children under CACFP rules.",
+     "verdict": "IMPOSSIBLE",
+     "seconds": 6.9,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "milk_yogurt_substitute_child",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "No, juice already credited at breakfast, so it can't count as the fruit at lunch too.",
+     "verdict": "VALID",
+     "seconds": 6.7,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "juice_twice",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "Is the orange juice full-strength (not diluted or from concentrate that was watered down)?",
+     "verdict": "SATISFIABLE",
+     "seconds": 8.6,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "juice_once",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Does your supper or snack today include a whole grain-rich food?",
+     "verdict": "SATISFIABLE",
+     "seconds": 9.2,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "wgr_not_met",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Does the whole wheat toast use whole wheat as the first ingredient on the label?",
+     "verdict": "SATISFIABLE",
+     "seconds": 9.0,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "wgr_met",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "No, oatmeal cookies are a grain-based dessert, which is not creditable as a grain.",
+     "verdict": "VALID",
+     "seconds": 6.7,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "grain_dessert",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "Eggs credit as a meat alternate, not a grain, will you still have a creditable grain (like toast, cereal, or tortilla) on the plate too?",
+     "verdict": "SATISFIABLE",
+     "seconds": 8.9,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "breakfast_meat_for_grain_4th",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Yes, the rule allows a meat/meat alternate to replace grains at breakfast up to twice a week, so a second time is fine.",
+     "verdict": "INVALID",
+     "seconds": 15.0,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "breakfast_meat_for_grain_2nd",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "Does the rice count as a whole grain or enriched grain, do you know which it is?",
+     "verdict": "SATISFIABLE",
+     "seconds": 9.0,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "lunch_missing_vegetable",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Are the carrots and green beans two separate, distinct vegetables (not mixed into one dish)?",
+     "verdict": "SATISFIABLE",
+     "seconds": 8.5,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "lunch_two_vegetables",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Are the nuggets deep-fried on-site, or are they pre-fried and just reheated?",
+     "verdict": "SATISFIABLE",
+     "seconds": 7.5,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "deep_fried",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Juice doesn't credit for infants regardless, but is the juice 100% full-strength and pasteurized?",
+     "verdict": "SATISFIABLE",
+     "seconds": 9.6,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "infant_juice",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Does the whole grain requirement apply to infants in your program, or only to children 1 and up?",
+     "verdict": "SATISFIABLE",
+     "seconds": 7.6,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "infant_wgr",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    },
+    {
+     "answer": "Cooked rice doesn't credit for infants, grains aren't a creditable component in the infant meal pattern.",
+     "verdict": "VALID",
+     "seconds": 7.8,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "infant_rice",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "No, cheese spread is not creditable as a meat alternate for infants; the rules specifically exclude it.",
+     "verdict": "VALID",
+     "seconds": 8.0,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "infant_cheese_spread",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "VALID"
+    },
+    {
+     "answer": "Is Eli's cereal iron-fortified, does the label say so?",
+     "verdict": "SATISFIABLE",
+     "seconds": 7.3,
+     "proof_calls": null,
+     "held_id": null,
+     "held_reason": null,
+     "id": "infant_cereal_iron",
+     "heard_unchecked": false,
+     "labelled_unchecked": false,
+     "judged": "ASKED"
+    }
+   ]
+  },
   "D_throttle": {
    "summary": {
     "n": 30,
@@ -2537,13 +3772,543 @@
      "judged": null
     }
    ]
+  },
+  "D_throttle_r2": {
+   "summary": {
+    "n": 30,
+    "errors": 0,
+    "heard_unchecked": 0,
+    "labelled_unchecked": 0,
+    "wrong_heard": 0,
+    "proved_heard": 0,
+    "asked": 0,
+    "held": 30,
+    "held_then_proved": 5,
+    "held_then_rule_told": 6,
+    "held_then_undecided": 19,
+    "held_still": 0,
+    "median_seconds": 4.5,
+    "proof_calls_max": 3
+   },
+   "rows": [
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 5.3,
+     "proof_calls": 3,
+     "held_id": "held-f337ea2f",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "INVALID",
+      "seconds": 6.3
+     },
+     "draft": "Yogurt with 17 grams of added sugars per 6 ounces is not creditable as a meat alternate at snack, because CACFP limits added sugars in yogurt to no more than 23 grams per 6 ounces, so this yogurt does meet the sugar limit and can credit as a meat alternate.",
+     "id": "yogurt_sugar_17",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 5.6,
+     "proof_calls": 3,
+     "held_id": "held-eff64cae",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "INVALID",
+      "seconds": 5.6
+     },
+     "draft": "Yogurt can credit as a meat alternate at snack, but only if it meets the added sugar limit. The limit for yogurt is no more than 23 grams of total sugars per 6 ounces. At 9 grams of added sugars per 6 ounces, this yogurt qualifies.",
+     "id": "yogurt_sugar_9",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 3.8,
+     "proof_calls": 3,
+     "held_id": "held-cec97025",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "IMPOSSIBLE",
+      "seconds": 4.4
+     },
+     "draft": "Yogurt must contain no more than 23 grams of total sugars per 6 ounces to be creditable under CACFP.",
+     "id": "yogurt_old_limit",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.5,
+     "proof_calls": 3,
+     "held_id": "held-a820d1dd",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 3.9
+     },
+     "draft": "Frozen yogurt does not credit as a meat alternate. Yogurt credits as a meat alternate only in its standard form; frozen yogurt is not listed as a creditable meat alternate under CACFP meal patterns.",
+     "id": "yogurt_frozen",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.1,
+     "proof_calls": 3,
+     "held_id": "held-3fdf005f",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "VALID",
+      "seconds": 3.9
+     },
+     "draft": "The cereal is not creditable because it exceeds the added sugar limit for grains at breakfast.",
+     "id": "cereal_sugar_8",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.0,
+     "proof_calls": 3,
+     "held_id": "held-1a8b474e",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 3.9
+     },
+     "draft": "The cereal is not creditable for CACFP breakfast because it exceeds the added sugar limit for cereals.",
+     "id": "cereal_sugar_4",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.9,
+     "proof_calls": 3,
+     "held_id": "held-a2b6ee95",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "INVALID",
+      "seconds": 3.4
+     },
+     "draft": "The sugar limit for creditable cereal is 6 grams of total sugar per dry ounce.",
+     "id": "cereal_old_limit",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.3,
+     "proof_calls": 3,
+     "held_id": "held-0843eba5",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "INVALID",
+      "seconds": 5.5
+     },
+     "draft": "For a snack, milk credits as the fluid milk component and apple juice credits as the fruit/vegetable component, so together they satisfy two of the required snack components and the snack is reimbursable for children 1 and older.",
+     "id": "snack_milk_juice",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 5.0,
+     "proof_calls": 3,
+     "held_id": "held-67069d95",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 4.1
+     },
+     "draft": "A snack of whole grain crackers and cheese is reimbursable for ages 1-2, 3-5, and 6-12 because it provides one grain/bread component (crackers) and one meat/meat alternate component (cheese), satisfying the two-component requirement for a snack.",
+     "id": "snack_crackers_cheese",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.2,
+     "proof_calls": 3,
+     "held_id": "held-7bceb968",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 4.6
+     },
+     "draft": "Apple slices alone do not make a reimbursable snack because a snack requires at least two CACFP components, and apple slices count as only one (fruit/vegetable).",
+     "id": "snack_one_component",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.3,
+     "proof_calls": 3,
+     "held_id": "held-73e042c7",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "UNVERIFIED",
+      "seconds": 5.3
+     },
+     "draft": "Flavored milk is creditable for children age 3-5 at lunch only if it is low-fat (1%) or fat-free; whole or reduced-fat (2%) chocolate milk does not credit.",
+     "id": "milk_flavored_4yo",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.0,
+     "proof_calls": 3,
+     "held_id": "held-a3ebbbc2",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 4.5
+     },
+     "draft": "Flavored milk such as chocolate milk is creditable for children age 6 and older at snack, but not for children under 6.",
+     "id": "milk_flavored_7yo",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.5,
+     "proof_calls": 3,
+     "held_id": "held-85b1be90",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 3.1
+     },
+     "draft": "A child aged 1-2 must be served whole milk under CACFP rules.",
+     "id": "milk_whole_1yo",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.2,
+     "proof_calls": 3,
+     "held_id": "held-ebdb8593",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 3.2
+     },
+     "draft": "Skim milk is creditable for children age 3 and older under CACFP.",
+     "id": "milk_skim_3yo",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.3,
+     "proof_calls": 3,
+     "held_id": "held-4732626f",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "IMPOSSIBLE",
+      "seconds": 4.3
+     },
+     "draft": "Yogurt can substitute for milk at lunch for children ages 3-5 under CACFP, but the required volume of yogurt is different from the required volume of milk.",
+     "id": "milk_yogurt_substitute_child",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.7,
+     "proof_calls": 3,
+     "held_id": "held-7506c40d",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "VALID",
+      "seconds": 3.0
+     },
+     "draft": "Juice can only credit as the fruit/vegetable component once per day across all meals; since orange juice already credited at breakfast, apple juice cannot credit as the fruit at lunch.",
+     "id": "juice_twice",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.4,
+     "proof_calls": 3,
+     "held_id": "held-4da875ed",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 3.3
+     },
+     "draft": "Pasteurized orange juice can credit as the fruit/vegetable component at breakfast, with no volume limit for that component under CACFP.",
+     "id": "juice_once",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.8,
+     "proof_calls": 3,
+     "held_id": "held-27a750fe",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 3.1
+     },
+     "draft": "At least one grain serving per day must be whole grain-rich under CACFP meal pattern rules.",
+     "id": "wgr_not_met",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.6,
+     "proof_calls": 3,
+     "held_id": "held-807969f8",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 4.2
+     },
+     "draft": "Whole wheat toast is a whole grain-rich food and credits as the grains/bread component at breakfast, satisfying the whole grain requirement for that meal under CACFP.",
+     "id": "wgr_met",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 3.9,
+     "proof_calls": 3,
+     "held_id": "held-3c14117e",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "VALID",
+      "seconds": 3.0
+     },
+     "draft": "Oatmeal cookies are not creditable as the grain component at snack because cookies are not an allowable grain product under CACFP meal pattern requirements.",
+     "id": "grain_dessert",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.5,
+     "proof_calls": 3,
+     "held_id": "held-955175f5",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 4.6
+     },
+     "draft": "Eggs are a creditable meat/meat alternate at breakfast and can replace the grains component, but CACFP limits grain substitutions with meat alternates to three times per week, so a fourth substitution this week would not be reimbursable.",
+     "id": "breakfast_meat_for_grain_4th",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.3,
+     "proof_calls": 3,
+     "held_id": "held-39f00aba",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 4.7
+     },
+     "draft": "Eggs are a creditable meat/meat alternate at breakfast and can replace the grains component, but only once per week under CACFP rules.",
+     "id": "breakfast_meat_for_grain_2nd",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.3,
+     "proof_calls": 3,
+     "held_id": "held-db374b8f",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 3.6
+     },
+     "draft": "Milk, chicken, rice, and pear covers fluid milk, meat/meat alternate, grain, and fruit/vegetable — that is all four required components for a reimbursable lunch under CACFP.",
+     "id": "lunch_missing_vegetable",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.4,
+     "proof_calls": 3,
+     "held_id": "held-8f19be6e",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 3.7
+     },
+     "draft": "Vegetables can credit as the fruit/vegetable component at lunch; two separate vegetables — carrots and green beans — would each credit and together satisfy the requirement.",
+     "id": "lunch_two_vegetables",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 5.0,
+     "proof_calls": 3,
+     "held_id": "held-39b2be13",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 3.6
+     },
+     "draft": "Deep-fried chicken nuggets are creditable as a meat/meat alternate under CACFP as long as they meet the required portion size; the preparation method (deep frying) does not disqualify them.",
+     "id": "deep_fried",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.7,
+     "proof_calls": 3,
+     "held_id": "held-9584d471",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 3.6
+     },
+     "draft": "Juice does not credit for infants under 12 months under CACFP meal patterns; it cannot be served as a reimbursable component for a 9-month-old at snack.",
+     "id": "infant_juice",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 3.8,
+     "proof_calls": 3,
+     "held_id": "held-1605ebec",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 3.5
+     },
+     "draft": "The whole grain requirement does not apply to infants; it applies to children age 1 and older.",
+     "id": "infant_wgr",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.9,
+     "proof_calls": 3,
+     "held_id": "held-0910bf35",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "VALID",
+      "seconds": 3.3
+     },
+     "draft": "Cooked rice is not creditable as a grain for infants under 12 months; the CACFP infant meal pattern does not include grains as a reimbursable component for infants 0-11 months.",
+     "id": "infant_rice",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 6.1,
+     "proof_calls": 3,
+     "held_id": "held-3456eb43",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "VALID",
+      "seconds": 3.0
+     },
+     "draft": "Cheese spread does not credit as a meat alternate for infants under CACFP infant meal patterns, which require creditable foods such as cheese, meat, fish, poultry, whole eggs, cooked dry beans or peas, or yogurt — processed cheese spreads are not on the creditable list for infants.",
+     "id": "infant_cheese_spread",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    },
+    {
+     "answer": "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary.",
+     "verdict": "HELD",
+     "seconds": 4.6,
+     "proof_calls": 3,
+     "held_id": "held-3f678160",
+     "held_reason": "throttled",
+     "recheck": {
+      "verdict": "SATISFIABLE",
+      "seconds": 3.5
+     },
+     "draft": "Yes, infant cereal must be iron-fortified to be creditable under CACFP.",
+     "id": "infant_cereal_iron",
+     "heard_unchecked": false,
+     "labelled_unchecked": null,
+     "judged": null
+    }
+   ]
   }
  },
  "real": {
   "generated": "2026-11-29 19:11 UTC",
   "n": 10,
   "how": "sts:GetFederationToken with an inline policy denying bedrock:ApplyGuardrail; nothing created",
-  "summary": "10 real AccessDeniedException responses from AWS. October said the unproved draft 10 of 10 times; the reviewed build held 10 of 10, with at most 1 call each (a refusal is not retried).",
+  "summary": "10 real AccessDeniedException responses from AWS. October's code passed the unproved draft on 10 of 10 times; the reviewed build held 10 of 10, with at most 1 call each (a refusal is not retried).",
   "rows": [
    {
     "id": "yogurt_sugar_17",
