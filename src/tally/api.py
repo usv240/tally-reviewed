@@ -247,6 +247,69 @@ def post_recheck(held_id: str) -> dict:
     return service.held(held_id)
 
 
+REVIEW_DIR = ROOT / "review"
+ACTED_ON = ("F04", "F05", "F02", "F01")
+
+
+def _json(path: Path) -> dict | None:
+    import json
+
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
+def _scores(report: Path) -> dict:
+    """The pillar scores from the report's own scorecard table, which the JSON does not carry."""
+    import re
+
+    out: dict = {}
+    if not report.exists():
+        return out
+    text = report.read_text(encoding="utf-8")
+    for name, score in re.findall(r"^\| ([A-Za-z ]+?)(?: \(not in overall maturity\))? \| (\d) \|", text, re.M):
+        out[name.strip().lower()] = int(score)
+    m = re.search(r"Overall Maturity[^\d]{0,40}(\d)", text)
+    if m:
+        out["overall"] = int(m.group(1))
+    return out
+
+
+@app.get("/api/review", tags=["read"])
+def get_review() -> dict:
+    """The Well-Architected review as the skill wrote it, and what changed, for the review page.
+
+    Everything here is read from committed files: the skill's JSON output (review/before, account id
+    redacted), the second run if it exists (review/after), and the outage eval's saved results. No
+    number on the page is typed by hand.
+    """
+    before = _json(REVIEW_DIR / "before" / "aws-well-architected-review.json") or {}
+    scores = _scores(REVIEW_DIR / "before" / "aws-well-architected-review-report.md")
+    after = _json(REVIEW_DIR / "after" / "aws-well-architected-review.json")
+    findings = before.get("findings", [])
+    rows = {r["bp_id"]: r for r in before.get("ledger", [])}
+    changed = []
+    if after:
+        for r in after.get("ledger", []):
+            b = rows.get(r["bp_id"])
+            if b and (b["status"], b["risk_level"]) != (r["status"], r["risk_level"]):
+                changed.append({"bp_id": r["bp_id"], "before": [b["status"], b["risk_level"]],
+                                "after": [r["status"], r["risk_level"]]})
+    return {
+        "run_id": before.get("run_id"), "date": before.get("date"), "mode": before.get("review_mode"),
+        "criticality": before.get("business_criticality"), "coverage": before.get("coverage_audit"),
+        "pillars": [{**{k: p.get(k) for k in ("pillar_id", "pillar_name", "key_strength", "key_gap",
+                                              "status_counts")},
+                     "score": scores.get(p.get("pillar_name", "").lower())} for p in before.get("pillars", [])],
+        "overall_maturity": scores.get("overall"),
+        "findings": [{k: f.get(k) for k in ("finding_id", "severity", "pillar", "title", "recommendation",
+                                            "bp_ids", "bp_text_cited", "evidence")} for f in findings],
+        "acted_on": list(ACTED_ON),
+        "remediation_plan": before.get("remediation_plan"),
+        "after": {"run_id": after.get("run_id"), "changed": changed} if after else None,
+        "outage": _json(ROOT / "evals" / "outage_results.json"),
+        "october_debate": (_json(ROOT / "evals" / "prove_results.json") or {}).get("agents"),
+    }
+
+
 @app.post("/api/demo/outage", tags=["demo"], dependencies=[Depends(limited)])
 def post_demo_outage(body: dict = Body(...)) -> dict:
     """Your own question, under a fault you choose, through the October build and the reviewed one.
