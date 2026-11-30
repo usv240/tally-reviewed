@@ -77,7 +77,7 @@
     if (held !== null && held > 0) {
       var answered = still !== null ? held - still : null;
       s += " " + (n !== null && held === n ? "All " + held : held) + " " + (held === 1 ? "was" : "were") + " held instead";
-      s += answered !== null ? (answered === held ? ", and every one was answered" : ", and " + answered + " answered")
+      s += answered !== null ? (answered === held ? ", and the proof decided every one once the service was back" : ", and " + answered + " decided by the proof")
         + " once the service came back." : ".";
     } else if (dp !== null) {
       s += " " + dp + " held " + (dp === 1 ? "answer was" : "answers were") + " delivered proved once the service came back.";

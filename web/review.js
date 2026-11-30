@@ -191,7 +191,7 @@
       if (num(r.D.wrong_heard) !== null) tile(r.D.wrong_heard + (num(r.D.n) !== null ? " of " + r.D.n : ""), "wrong answers she heard after the fix, same outage");
       if (num(r.D.held) !== null) {
         var answered = num(r.D.held_still) !== null ? r.D.held - r.D.held_still : null;
-        tile(r.D.held + (num(r.D.n) !== null ? " of " + r.D.n : ""), "held instead of said" + (answered !== null ? "; " + answered + " answered once the service came back" : ""));
+        tile(r.D.held + (num(r.D.n) !== null ? " of " + r.D.n : ""), "held instead of said" + (answered !== null ? "; " + answered + " decided by the proof once the service came back" : ""));
       }
       host.appendChild(kp);
     }
@@ -269,7 +269,7 @@
     }
     host.appendChild(h("p", { text: "Run 1 read " + a.before.bps + " best practices; run 2 read the " + a.after.bps
       + " in Reliability and Operational Excellence. Of those " + a.compared + ": " + a.better + " better ("
-      + a.better_citing_this_change + " whose run-2 evidence names this change), " + a.worse + " worse, "
+      + a.better_citing_this_change + " whose run-2 evidence points at lines this change wrote), " + a.worse + " worse, " + (a.mixed || 0) + " mixed, "
       + a.reassessed + " reassessed, " + a.unchanged + " unchanged." }));
     var rows = a.changes.filter(function (c) { return c.cites_this_change && c.direction !== "reassessed"; });
     var table = h("table", { class: "rv-table" });
