@@ -183,7 +183,7 @@ class MemoryStore:
         if self.persist_held:
             from tally import held_ledger
 
-            held_ledger.save(h)
+            held_ledger.save(h, wait=True)
         return h
 
     def get_held(self, held_id: str) -> HeldQuestion:

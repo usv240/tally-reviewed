@@ -384,7 +384,7 @@ def post_substitute(body: dict = Body(...)) -> dict:
     except KeyError as exc:
         raise HTTPException(status_code=400, detail=f"missing {exc}") from exc
 
-@app.post("/api/reset", tags=["demo"])
+@app.post("/api/reset", tags=["demo"], dependencies=[Depends(limited)])
 def post_reset() -> dict:
     """Put the day back to 07:38."""
     return service.reset()

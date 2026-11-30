@@ -1,5 +1,8 @@
 # Tally: Technical Design
 
+> **Note:** this is the September design document, kept for reference. As built today, the demo day's records live in one container's memory (review finding F01), held questions and proof receipts are on S3, and there is no sign-in yet (F03). The current state is in [README.md](README.md).
+
+
 Python 3.12, Strands Agents SDK (Python), Amazon Bedrock (multimodal), Amazon Transcribe, Amazon Bedrock AgentCore, AWS CDK. This document is complete enough to build from.
 
 ---

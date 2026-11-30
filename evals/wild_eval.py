@@ -39,7 +39,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 API = "https://commons.wikimedia.org/w/api.php"
-UA = "tally-hackathon/1.0 (ujwalvanjare6@gmail.com)"
+UA = "tally-hackathon/1.0 (https://github.com/usv240/tally-reviewed)"
 WILD = Path("data/wild")
 START = "<!-- wild:start -->"
 END = "<!-- wild:end -->"

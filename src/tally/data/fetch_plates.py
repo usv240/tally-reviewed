@@ -24,7 +24,7 @@ import httpx
 from PIL import Image
 
 API = "https://commons.wikimedia.org/w/api.php"
-UA = "tally-hackathon/1.0 (ujwalvanjare6@gmail.com)"
+UA = "tally-hackathon/1.0 (https://github.com/usv240/tally-reviewed)"
 OK_LICENCES = ("cc0", "public domain", "cc by", "cc by-sa", "pd")
 
 # Local name -> exact Commons file title. Every one of these was checked by eye.

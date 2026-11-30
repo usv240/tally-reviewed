@@ -48,11 +48,11 @@ I had seen this failure once already. On 24 October the first live deploy report
 | **Held, not skipped** | A new verdict, `HELD`, with one reason code per error the [ApplyGuardrail API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ApplyGuardrail.html) documents. A hold is never a verdict. | F04, F05 |
 | **Code writes what she hears** | While a question is held she hears a fixed line: "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary." The model's draft is kept and never said. | [REL05-BP01](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_mitigate_interaction_failure_graceful_degradation.html) |
 | **The proof decides on recovery** | The held question is rechecked on her next request and before the evening summary, with the service lock released around the proof call. | F05 |
-| **The promise survives a restart** | Each held question is written to the S3 Object Lock ledger (`held/`), where proof receipts already go, and is read back at startup. | F01, REL05-BP06 |
+| **The promise survives a restart** | Each held question is written to the S3 Object Lock ledger (`held/`), where proof receipts already go, before she hears it is saved, and is read back at startup. | F01, REL05-BP06 |
 | **A circuit breaker** | After 3 checks in a row cannot run, the next ones are held at once for 30 s, and then one check is let through. A long outage costs no waiting. | REL05-BP01 |
 | **One contract everywhere** | `/api/prove` and the public Lambda return HTTP 503, `Retry-After` and `"verdict": "HELD"`, so no caller can mistake a hold for a pass. | F04 |
 | **A photo that cannot be read** | The meal is kept as pending, she is asked what is on the plate, and the allergy check runs on her words. Before, this returned HTTP 500. | F05 |
-| **Six alarms** | From the skill's guardrails path: App Runner 5xx and p95 latency, Lambda errors and throttles, proofs held, and receipts unfiled. They go to a KMS-encrypted SNS topic. Every hold is a [CloudWatch EMF](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Embedded_Metric_Format_Specification.html) metric. | F04 |
+| **Six alarms** | Built in the skill's guardrails path ([`review/TRANSCRIPT.md`](review/TRANSCRIPT.md#the-guardrails-path-f04-alarms)): App Runner 5xx and p95 latency, Lambda errors and throttles, proofs held, and receipts unfiled. They go to a KMS-encrypted SNS topic. Every hold is a [CloudWatch EMF](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Embedded_Metric_Format_Specification.html) metric. | F04 |
 | **Secrets** | Both secrets moved to AWS Secrets Manager, startup is refused without them, and CI runs a secret scan. | F02 |
 | **One instance** | App Runner is pinned to one instance, because the demo day lives in one container's memory. This is the interim step the report gave. | F01 |
 
@@ -110,7 +110,7 @@ The same proof is also a public API: an AWS Lambda Function URL that any agent c
 | Held, then on recovery: corrected with the rule | | | <!--n:D_rule-->8<!--/n--> |
 | Held, then on recovery: asked for the one fact that decides it | | | <!--n:D_asked-->19<!--/n--> |
 
-**The trade, stated plainly.** During the outage the held build gives her no rule answer. When the service returns, the proof decides each question. October gave her 30 answers, and she had no way to tell which 3 were wrong. The review's own trade-off chose correctness for this path, and so did I.
+**The trade, stated plainly.** During the outage the held build gives her no rule answer. When the service returns, the proof decides each question. October gave her 30 answers: when re-checked on a healthy service, 10 could be proved right and 3 were contradicted, and she had no way to tell which was which. Model drafts vary between runs (October's second run had 2 wrong), so read the fail-open columns as a range; neither reaches 0. The review's own trade-off chose correctness for this path, and so did I.
 
 **A real refusal from AWS, not a simulation.** I asked AWS STS for temporary credentials whose policy denies `bedrock:ApplyGuardrail`; nothing new was created. AWS refused all 20 calls (10 per build) with `AccessDeniedException`. October's own `prove_answer`, run unchanged with those credentials, told the agent to "answer as you would have" 10 times of 10. The held build held 10 of 10, with one call each, because a refusal is not retried. The results are in [`evals/outage_real.json`](evals/outage_real.json).
 
@@ -123,7 +123,7 @@ The same proof is also a public API: an AWS Lambda Function URL that any agent c
 
 ## The review, run again
 
-I ran the same skill a second time, scoped to the two pillars this change touches, Reliability and Operational Excellence: 91 of 91 best practices, read live, with run 1's folder kept out of its evidence. [`evals/review_diff.py`](evals/review_diff.py) compares the two runs from the skill's own JSON. It counts a row as citing this change only when run 2's evidence points at a line this change wrote, or names something it added.
+I ran the same skill a second time, scoped to the two pillars this change touches, Reliability and Operational Excellence: 91 of 91 best practices, read live, with run 1's folder kept out of its evidence. The **Reliability pillar score went from 1 to 2**, and its key strength now reads: "Proof-path dependency failures degrade predictably: budgeted single-layer retries, classified errors, HELD with code-written replies, tested by fault injection." [`evals/review_diff.py`](evals/review_diff.py) compares the two runs from the skill's own JSON. It counts a row as citing this change only when run 2's evidence points at a line this change wrote, or names something it added.
 
 | Best practice | Run 1 | Run 2 |
 |---|---|---|
@@ -141,6 +141,8 @@ What run 2 asked for next:
 - **Alerting:** a confirmed alarm subscriber and a runbook.
 - **REL05-BP06:** a durable store for every record. The held queue is now durable; the demo day is next.
 - **Capacity planning (REL07-BP01):** rated High for one pinned instance. That is the trade a single instance implies.
+
+**Done after run 2, from its own list:** held questions on the S3 ledger, the circuit breaker, and explicit timeouts on every model client. Run 2 did not see these; a third run would.
 
 ## Research this rests on
 

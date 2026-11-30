@@ -40,7 +40,8 @@ def _write(h_json: str, key: str, bucket: str) -> None:
 
 
 def save(h, wait: bool = False) -> None:
-    """Write the question's current state. Off the request path: the provider never waits on S3."""
+    """Write the question's current state. The live store waits for the write
+    (tens of ms), so the hold is on S3 before she hears that her question is saved."""
     bucket = ledger.bucket()
     if not bucket:
         return
