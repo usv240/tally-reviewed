@@ -70,7 +70,7 @@ def outage() -> int:
             print(f"  healthy, wrong answers heard: October {an.get('wrong_heard')} and {an2.get('wrong_heard')}, "
                   f"held {dn.get('wrong_heard')} and {dn2.get('wrong_heard')}; newly held "
                   f"{dn.get('held')} and {dn2.get('held')}")
-    real = r.get("real") or {}
+    real = load("outage_real.json") or r.get("real") or {}
     if real:
         print(f"Genuine AWS error: {real.get('summary')}")
     logs = load("lambda_logs.json")

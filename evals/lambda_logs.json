@@ -1,0 +1,11 @@
+{
+ "generated": "2026-11-30 UTC",
+ "window": ["2026-10-01", "2026-11-30"],
+ "function": "tally-prove-answer",
+ "how": "CloudWatch Logs Insights over /aws/lambda/tally-prove-answer for ThrottlingException, ServiceQuotaExceededException, ServiceUnavailableException, InternalServerException, AccessDeniedException and 'Task timed out'; AWS/Lambda Invocations and Throttles, daily sums.",
+ "invocations": 808,
+ "log_records_scanned": 3182,
+ "bedrock_errors": 0,
+ "lambda_throttles": {"2026-11-24": 88},
+ "summary": "808 invocations in 60 days: 0 Bedrock throttling, quota, service-unavailable, access or timeout errors in the function's logs. On 24 November Lambda's own concurrency limit turned away 88 requests before the code ran; the wa-f04-lambda-throttles alarm now watches for that."
+}

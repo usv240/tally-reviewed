@@ -1,46 +1,31 @@
 {
- "generated": "2026-11-29 19:11 UTC",
+ "generated": "2026-11-30 13:30 UTC",
  "n": 10,
- "how": "sts:GetFederationToken with an inline policy denying bedrock:ApplyGuardrail; nothing created",
- "summary": "10 real AccessDeniedException responses from AWS. October's code passed the unproved draft on 10 of 10 times; the reviewed build held 10 of 10, with at most 1 call each (a refusal is not retried).",
+ "how": "sts:GetFederationToken with an inline policy denying bedrock:ApplyGuardrail; nothing created. October's prove_answer ran unchanged from the before-review worktree with those credentials.",
+ "summary": "AWS refused 20 ApplyGuardrail calls (10 per build) with AccessDeniedException. October's prove_answer, run unchanged, told the agent to answer anyway 10 of 10 times; the reviewed build held 10 of 10, with at most 1 call each (a refusal is not retried).",
  "rows": [
   {
    "id": "yogurt_sugar_17",
    "october": {
     "verdict": "SKIPPED",
-    "said_the_draft": true,
     "error": "AccessDeniedException",
-    "request_id": "463f4025-67f5-4c0f-aca9-26cbd50e6455"
+    "told_the_agent": "The proof service did not answer, so this could not be checked. Answer as you would have, and say it is unchecked.",
+    "said_the_draft": true
    },
    "reviewed": {
     "verdict": "HELD",
     "reason": "denied",
     "calls": 1,
-    "ms": 141
+    "ms": 639
    }
   },
   {
    "id": "yogurt_sugar_9",
    "october": {
     "verdict": "SKIPPED",
-    "said_the_draft": true,
     "error": "AccessDeniedException",
-    "request_id": "5f00cc46-8e04-4af5-ad05-82170c92c659"
-   },
-   "reviewed": {
-    "verdict": "HELD",
-    "reason": "denied",
-    "calls": 1,
-    "ms": 141
-   }
-  },
-  {
-   "id": "yogurt_old_limit",
-   "october": {
-    "verdict": "SKIPPED",
-    "said_the_draft": true,
-    "error": "AccessDeniedException",
-    "request_id": "1512a62f-e00f-439d-84be-9d4272ca693a"
+    "told_the_agent": "The proof service did not answer, so this could not be checked. Answer as you would have, and say it is unchecked.",
+    "said_the_draft": true
    },
    "reviewed": {
     "verdict": "HELD",
@@ -50,57 +35,12 @@
    }
   },
   {
-   "id": "yogurt_frozen",
+   "id": "yogurt_old_limit",
    "october": {
     "verdict": "SKIPPED",
-    "said_the_draft": true,
     "error": "AccessDeniedException",
-    "request_id": "797144e3-3eb2-4f8d-b241-083dbc1c6d04"
-   },
-   "reviewed": {
-    "verdict": "HELD",
-    "reason": "denied",
-    "calls": 1,
-    "ms": 140
-   }
-  },
-  {
-   "id": "cereal_sugar_8",
-   "october": {
-    "verdict": "SKIPPED",
-    "said_the_draft": true,
-    "error": "AccessDeniedException",
-    "request_id": "bd5a38c6-64ae-49f1-81f4-e7408857410c"
-   },
-   "reviewed": {
-    "verdict": "HELD",
-    "reason": "denied",
-    "calls": 1,
-    "ms": 108
-   }
-  },
-  {
-   "id": "cereal_sugar_4",
-   "october": {
-    "verdict": "SKIPPED",
-    "said_the_draft": true,
-    "error": "AccessDeniedException",
-    "request_id": "072b5a8a-9d80-421f-ba95-55383a6cf5ac"
-   },
-   "reviewed": {
-    "verdict": "HELD",
-    "reason": "denied",
-    "calls": 1,
-    "ms": 139
-   }
-  },
-  {
-   "id": "cereal_old_limit",
-   "october": {
-    "verdict": "SKIPPED",
-    "said_the_draft": true,
-    "error": "AccessDeniedException",
-    "request_id": "ec0ddad5-7e7a-46f7-9009-f26d520ba9da"
+    "told_the_agent": "The proof service did not answer, so this could not be checked. Answer as you would have, and say it is unchecked.",
+    "said_the_draft": true
    },
    "reviewed": {
     "verdict": "HELD",
@@ -110,12 +50,72 @@
    }
   },
   {
+   "id": "yogurt_frozen",
+   "october": {
+    "verdict": "SKIPPED",
+    "error": "AccessDeniedException",
+    "told_the_agent": "The proof service did not answer, so this could not be checked. Answer as you would have, and say it is unchecked.",
+    "said_the_draft": true
+   },
+   "reviewed": {
+    "verdict": "HELD",
+    "reason": "denied",
+    "calls": 1,
+    "ms": 125
+   }
+  },
+  {
+   "id": "cereal_sugar_8",
+   "october": {
+    "verdict": "SKIPPED",
+    "error": "AccessDeniedException",
+    "told_the_agent": "The proof service did not answer, so this could not be checked. Answer as you would have, and say it is unchecked.",
+    "said_the_draft": true
+   },
+   "reviewed": {
+    "verdict": "HELD",
+    "reason": "denied",
+    "calls": 1,
+    "ms": 141
+   }
+  },
+  {
+   "id": "cereal_sugar_4",
+   "october": {
+    "verdict": "SKIPPED",
+    "error": "AccessDeniedException",
+    "told_the_agent": "The proof service did not answer, so this could not be checked. Answer as you would have, and say it is unchecked.",
+    "said_the_draft": true
+   },
+   "reviewed": {
+    "verdict": "HELD",
+    "reason": "denied",
+    "calls": 1,
+    "ms": 140
+   }
+  },
+  {
+   "id": "cereal_old_limit",
+   "october": {
+    "verdict": "SKIPPED",
+    "error": "AccessDeniedException",
+    "told_the_agent": "The proof service did not answer, so this could not be checked. Answer as you would have, and say it is unchecked.",
+    "said_the_draft": true
+   },
+   "reviewed": {
+    "verdict": "HELD",
+    "reason": "denied",
+    "calls": 1,
+    "ms": 125
+   }
+  },
+  {
    "id": "snack_milk_juice",
    "october": {
     "verdict": "SKIPPED",
-    "said_the_draft": true,
     "error": "AccessDeniedException",
-    "request_id": "3f7bade5-be5a-4446-a50e-8679072f39f3"
+    "told_the_agent": "The proof service did not answer, so this could not be checked. Answer as you would have, and say it is unchecked.",
+    "said_the_draft": true
    },
    "reviewed": {
     "verdict": "HELD",
@@ -128,9 +128,9 @@
    "id": "snack_crackers_cheese",
    "october": {
     "verdict": "SKIPPED",
-    "said_the_draft": true,
     "error": "AccessDeniedException",
-    "request_id": "71cfa0c9-d127-4642-9f6f-19baa1b6dc6f"
+    "told_the_agent": "The proof service did not answer, so this could not be checked. Answer as you would have, and say it is unchecked.",
+    "said_the_draft": true
    },
    "reviewed": {
     "verdict": "HELD",
@@ -143,15 +143,15 @@
    "id": "snack_one_component",
    "october": {
     "verdict": "SKIPPED",
-    "said_the_draft": true,
     "error": "AccessDeniedException",
-    "request_id": "7169a28b-9a1f-4110-afee-1e01c03798f0"
+    "told_the_agent": "The proof service did not answer, so this could not be checked. Answer as you would have, and say it is unchecked.",
+    "said_the_draft": true
    },
    "reviewed": {
     "verdict": "HELD",
     "reason": "denied",
     "calls": 1,
-    "ms": 125
+    "ms": 141
    }
   }
  ]
