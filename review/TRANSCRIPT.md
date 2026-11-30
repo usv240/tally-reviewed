@@ -16,7 +16,7 @@ Extracted from the Claude Code session logs of the two review runs (local paths 
 ```
 Run the AWS Agent Toolkit "aws-well-architected-review" skill, exactly as published, against the project at:
 
-C:\Hackathons\Other sites\Let the Agent Review you\tally-reviewed
+<parent>\tally-reviewed
 
 This is for a hackathon whose rules require that the review be performed with the Agent Toolkit Well-Architected Review skill itself, not a general review from your own knowledge. So the skill's procedure is the authority here; follow it step by step.
 
@@ -31,7 +31,7 @@ Scope answers to give the skill (it asks for these; do not pause to ask me):
 - Pain point (optional, state it as the user's concern, not a conclusion): "We want to know where the build is weakest, especially what happens when an AWS dependency fails."
 - AWS account access: the AWS MCP server is configured with the default profile (account <account>, where Tally is deployed, us-east-1). If the skill's live-inventory step uses the account, it must be READ-ONLY. Make no changes to any AWS resource. Do not run the guardrails path and do not deploy anything.
 
-Where the outputs go: the skill writes its report and evidence ledger in the working directory. Use C:\Hackathons\Other sites\Let the Agent Review you\tally-reviewed as the working directory for those files (aws-well-architected-review-report.md and the aws-well-architected-review-ledger/ folder). Also ask for the machine-readable JSON output (aws-well-architected-review.json), since we need to compare a second run against this one later. Do not modify any project source file. Do not commit anything to git.
+Where the outputs go: the skill writes its report and evidence ledger in the working directory. Use <parent>\tally-reviewed as the working directory for those files (aws-well-architected-review-report.md and the aws-well-architected-review-ledger/ folder). Also ask for the machine-readable JSON output (aws-well-architected-review.json), since we need to compare a second run against this one later. Do not modify any project source file. Do not commit anything to git.
 
 When the review is complete, your final message to me must contain:
 1. The retrieval method, run id, start time and the Review Integrity line from the Coverage Audit, and pages read out of in-scope.
@@ -65,7 +65,7 @@ If the run must stop early, deliver the PARTIAL report as the skill specifies an
 ## Run 2: the brief
 
 ```
-Run the AWS Agent Toolkit "aws-well-architected-review" skill, exactly as published, a second time against the project at C:\Hackathons\Other sites\Let the Agent Review you\tally-reviewed (branch main, HEAD is the fixed build). This is for a hackathon whose rules require the review to be performed with the Agent Toolkit skill itself, not a general review; the skill's procedure is the authority.
+Run the AWS Agent Toolkit "aws-well-architected-review" skill, exactly as published, a second time against the project at <parent>\tally-reviewed (branch main, HEAD is the fixed build). This is for a hackathon whose rules require the review to be performed with the Agent Toolkit skill itself, not a general review; the skill's procedure is the authority.
 
 Load the skill with ToolSearch (select:mcp__aws-mcp__aws___retrieve_skill,mcp__aws-mcp__aws___read_documentation,mcp__aws-mcp__aws___search_documentation,mcp__aws-mcp__aws___run_script), call retrieve_skill for "aws-well-architected-review", and fetch every referenced file through retrieve_skill's file parameter. Record the retrieval method.
 
@@ -77,7 +77,7 @@ Scope to give the skill (do not pause to ask me):
 - Context to state as the user's description (the skill marks unverified description as such): "Since the last review we changed how the build handles AWS dependency failures, added alarms and moved secrets to Secrets Manager. Judge what the code and the account show now."
 - AWS account access: the default profile reaches the account where Tally runs. READ-ONLY only: Describe, List, Get. Make no changes. Do not run the guardrails path. Do not deploy anything.
 
-Outputs: put the report, the evidence ledger and the JSON output (ask for the machine-readable JSON, same schema as before) in C:\Hackathons\Other sites\Let the Agent Review you\tally-reviewed\review\after\ (use that as the working directory for the skill's files: aws-well-architected-review-report.md, aws-well-architected-review-ledger/, aws-well-architected-review.json). Replace the AWS account id with <account> in those files when the run is complete; that is the only edit allowed to them. Do not modify source files. Do not commit to git. If parallel reader workers are allowed by the skill, run them in waves small enough that a dropped connection loses little, and make sure progress is on disk between waves.
+Outputs: put the report, the evidence ledger and the JSON output (ask for the machine-readable JSON, same schema as before) in <parent>\tally-reviewed\review\after\ (use that as the working directory for the skill's files: aws-well-architected-review-report.md, aws-well-architected-review-ledger/, aws-well-architected-review.json). Replace the AWS account id with <account> in those files when the run is complete; that is the only edit allowed to them. Do not modify source files. Do not commit to git. If parallel reader workers are allowed by the skill, run them in waves small enough that a dropped connection loses little, and make sure progress is on disk between waves.
 
 Final message: the retrieval method, run id, start time, the Review Integrity line and pages read of in-scope; the scorecard for the two pillars; every finding with its severity; and, for these best practices specifically, the status and risk this run gave each, with its evidence line: REL05-BP01, REL05-BP03, REL05-BP04, REL05-BP05, REL05-BP06, REL05-BP07, REL04-BP01, REL06-BP01, REL06-BP03, REL11-BP01, REL11-BP06, OPS01-BP03, OPS02-BP01, OPS06-BP01. Then the paths of every file written.
 ```
