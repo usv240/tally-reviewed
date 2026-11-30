@@ -386,6 +386,50 @@ _sleep = time.sleep
 _random = random.Random()
 
 
+class Breaker:
+    """After three checks in a row could not run for a retryable reason, hold the next ones at once.
+
+    In a sustained outage every question would otherwise spend three attempts and up to the whole
+    budget before it is held, and every request rechecks the held ones too. Open, the breaker holds
+    immediately (reason circuit_open) for COOLDOWN_S; then one check is let through, and a success
+    closes it. It guards the live service's own client only: tests, evals and the simulator pass
+    their own client and never touch it.
+    """
+
+    THRESHOLD = 3
+    COOLDOWN_S = 30.0
+
+    def __init__(self) -> None:
+        self.failures = 0
+        self.opened_at: float | None = None
+        self.lock = threading.Lock()
+
+    def allow(self) -> bool:
+        with self.lock:
+            if self.opened_at is None:
+                return True
+            if _clock() - self.opened_at >= self.COOLDOWN_S:
+                self.opened_at = _clock()  # half open: this one check goes through
+                return True
+            return False
+
+    def record(self, ok: bool, retryable: bool = False) -> None:
+        with self.lock:
+            if ok:
+                self.failures, self.opened_at = 0, None
+            elif retryable:
+                self.failures += 1
+                if self.failures >= self.THRESHOLD:
+                    self.opened_at = _clock()
+
+    def state(self) -> dict:
+        with self.lock:
+            return {"open": self.opened_at is not None, "consecutive_unavailable": self.failures}
+
+
+breaker = Breaker()
+
+
 def prove_within_budget(question: str, answer: str, facts: str = "", cfg: dict | None = None,
                         client=None, budget_s: float = BUDGET_S, max_tries: int = MAX_TRIES) -> Checked:
     """prove(), tried at most `max_tries` times inside `budget_s` seconds, or ProofUnavailable.
@@ -397,6 +441,21 @@ def prove_within_budget(question: str, answer: str, facts: str = "", cfg: dict |
     cfg = config() if cfg is None else cfg
     if not cfg:
         raise ProofUnavailable("misconfigured", False, "no guardrail is configured")
+    if client is None:
+        if not breaker.allow():
+            raise ProofUnavailable("circuit_open", True, "recent checks could not run; holding at once")
+        try:
+            checked = _within_budget(question, answer, facts, cfg, None, budget_s, max_tries)
+        except ProofUnavailable as exc:
+            breaker.record(False, exc.retryable)
+            raise
+        breaker.record(True)
+        return checked
+    return _within_budget(question, answer, facts, cfg, client, budget_s, max_tries)
+
+
+def _within_budget(question: str, answer: str, facts: str, cfg: dict, client, budget_s: float,
+                   max_tries: int) -> Checked:
     start = _clock()
     attempts: list[dict] = []
     reason, retryable, detail = "timeout", True, "budget spent"

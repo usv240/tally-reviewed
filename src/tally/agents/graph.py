@@ -225,6 +225,7 @@ def _invite_undrafted(r) -> None:
         if not h.draft:
             h.status, h.resolved_at = "rewrite", r.now()
             h.delivered = f'Earlier you asked: "{h.question}" I can check answers again now; ask me that one again.'
+            r.store.put_held(h)
             r.say(h.delivered, tone="ask")
 
 

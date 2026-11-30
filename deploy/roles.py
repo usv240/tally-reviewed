@@ -137,7 +137,12 @@ if _deployed.exists():
             statements.append({"Sid": "FileProofReceipts", "Effect": "Allow",
                                "Action": ["s3:PutObject", "s3:PutObjectRetention", "s3:GetObject",
                                           "s3:GetObjectRetention"],
-                               "Resource": f"arn:aws:s3:::{_d['ledger_bucket']}/proofs/*"})
+                               "Resource": [f"arn:aws:s3:::{_d['ledger_bucket']}/proofs/*",
+                                            f"arn:aws:s3:::{_d['ledger_bucket']}/held/*"]})
+            # Held questions are read back at startup, so a restart cannot lose one.
+            statements.append({"Sid": "ListHeldQuestions", "Effect": "Allow", "Action": ["s3:ListBucket"],
+                               "Resource": f"arn:aws:s3:::{_d['ledger_bucket']}",
+                               "Condition": {"StringLike": {"s3:prefix": ["held/*"]}}})
         put_policy(INSTANCE_ROLE, "ProveAnswers", {"Version": "2012-10-17", "Statement": statements})
 
 print(f"\nACCESS_ROLE_ARN={access_arn}")

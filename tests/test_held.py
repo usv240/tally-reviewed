@@ -500,3 +500,107 @@ def test_review_diff_of_a_run_against_itself_is_empty():
 
     out = diff(BEFORE, BEFORE)
     assert out["compared"] == 261 and out["changes"] == []
+
+
+# --- the circuit breaker ----------------------------------------------------------------------
+
+def test_breaker_holds_at_once_after_three_unavailable_checks(clock, monkeypatch):
+    calls = []
+
+    def throttled(question, answer, facts="", client=None, cfg=None):
+        calls.append(1)
+        raise prove.FaultyClient().error("throttle")
+
+    monkeypatch.setattr(prove, "prove", throttled)
+    monkeypatch.setattr(prove, "client_for", lambda s: None)
+    cfg = {"guardrail_id": "g", "guardrail_version": "1"}
+    for _ in range(3):
+        with pytest.raises(prove.ProofUnavailable):
+            prove.prove_within_budget(Q, DRAFT, cfg=cfg)
+    spent = len(calls)
+    with pytest.raises(prove.ProofUnavailable) as exc:
+        prove.prove_within_budget(Q, DRAFT, cfg=cfg)
+    assert exc.value.reason == "circuit_open" and len(calls) == spent
+    assert prove.breaker.state()["open"]
+
+
+def test_breaker_lets_one_check_through_after_cooldown_and_closes(clock, monkeypatch):
+    cfg = {"guardrail_id": "g", "guardrail_version": "1"}
+    for _ in range(3):
+        prove.breaker.record(False, retryable=True)
+    assert not prove.breaker.allow()
+    clock.sleep(prove.Breaker.COOLDOWN_S)
+    monkeypatch.setattr(prove, "prove", healthy())
+    monkeypatch.setattr(prove, "client_for", lambda s: None)
+    assert prove.prove_within_budget(Q, DRAFT, cfg=cfg).verdict == "VALID"
+    assert prove.breaker.state() == {"open": False, "consecutive_unavailable": 0}
+
+
+def test_denied_does_not_open_the_breaker():
+    for _ in range(5):
+        prove.breaker.record(False, retryable=False)
+    assert prove.breaker.allow()
+
+
+def test_breaker_never_touches_an_injected_client(clock, monkeypatch):
+    for _ in range(3):
+        prove.breaker.record(False, retryable=True)
+    monkeypatch.setattr(prove, "prove", healthy())
+    cfg = {"guardrail_id": "g", "guardrail_version": "1"}
+    client = prove.FaultyClient(inner=Healthy())
+    assert prove.prove_within_budget(Q, DRAFT, cfg=cfg, client=client).verdict == "VALID"
+
+
+# --- held questions survive a restart ---------------------------------------------------------
+
+class FakeS3:
+    def __init__(self):
+        self.objects = {}
+
+    def put_object(self, Bucket, Key, Body, **kw):
+        assert kw["ObjectLockMode"] == "COMPLIANCE"
+        self.objects[Key] = Body
+
+    def get_object(self, Bucket, Key):
+        import io
+        return {"Body": io.BytesIO(self.objects[Key])}
+
+    def get_paginator(self, name):
+        objects = self.objects
+
+        class P:
+            def paginate(self, Bucket, Prefix):
+                return [{"Contents": [{"Key": k} for k in objects if k.startswith(Prefix)]}]
+        return P()
+
+
+def test_a_held_question_survives_a_restart(monkeypatch, clock):
+    from tally import held_ledger, ledger
+    from tally.service import DemoService
+    from tally.tools.prove import prove_answer
+
+    s3 = FakeS3()
+    monkeypatch.setenv("TALLY_PROVE", "on")
+    monkeypatch.setenv("TALLY_LEDGER_BUCKET", "ledger")
+    monkeypatch.setattr(ledger, "_s3", lambda: s3)
+    real_save = held_ledger.save
+    monkeypatch.setattr(held_ledger, "save", lambda h, wait=False: real_save(h, wait=True))
+    svc = DemoService()
+    runtime.configure(svc.rt)
+    svc.rt.prove_client = prove.FaultyClient(mode="throttle")
+    held_id = prove_answer(Q, DRAFT)["held_id"]
+    assert any(held_id in k for k in s3.objects)
+
+    restarted = DemoService()  # a new container: empty memory, same ledger
+    assert restarted.rt.store.held[held_id].draft == DRAFT
+    assert restarted.rt.store.held[held_id].status == "held"
+
+
+def test_the_simulator_never_writes_to_the_ledger(monkeypatch):
+    from tally import ledger
+
+    s3 = FakeS3()
+    monkeypatch.setenv("TALLY_LEDGER_BUCKET", "ledger")
+    monkeypatch.setattr(ledger, "_s3", lambda: s3)
+    r, _ = setup()
+    assert r.store.persist_held is False

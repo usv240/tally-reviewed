@@ -53,6 +53,12 @@ class DemoService:
 
             reset_conversations()
             self.rt, self.sc = setup(self.scenario)
+            from tally import held_ledger, ledger
+
+            if ledger.enabled():
+                # The live service's held questions survive a restart: read back the open ones.
+                self.rt.store.persist_held = True
+                held_ledger.restore(self.rt.store, self.rt.store.get_provider().id)
             self.done: list[str] = []
             self.meal_ids: dict[str, str] = {}
             self._seed_prior_days()

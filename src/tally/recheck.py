@@ -56,6 +56,7 @@ def recheck(service, held_id: str | None = None, budget_s: float = RECHECK_BUDGE
         if failure is not None:
             h.status = "held"
             h.attempts = h.attempts + failure.attempts
+            r.store.put_held(h)
             r.emit("recheck_held", held_id=h.id, reason=failure.reason)
             return {"held_id": h.id, "status": h.status, "reason": failure.reason}
         attempt = len(r.store.proofs_for_question(h.question)) + 1
@@ -63,6 +64,7 @@ def recheck(service, held_id: str | None = None, budget_s: float = RECHECK_BUDGE
         observability.metric("ProofChecked", source=r.source, verdict=p.verdict)
         text, tone, status = _delivery(h, p)
         h.status, h.resolved_at, h.resolved_proof_id, h.delivered = status, r.now(), p.id, text
+        r.store.put_held(h)
         r.emit("held_resolved", held_id=h.id, proof_id=p.id, verdict=p.verdict)
         r.say(text, tone=tone)
         return {"held_id": h.id, "status": h.status, "verdict": p.verdict, "proof_id": p.id,

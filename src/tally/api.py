@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from tally import demo, keys, observability
+from tally import demo, keys, observability, prove
 from tally.limits import limited
 from tally.service import service
 
@@ -102,7 +102,7 @@ def health() -> dict:
     return {"ok": True, "now": s["now"], "headline": s["headline"],
             "meals": s["counts"]["logged"], "steps_done": sum(1 for x in s["steps"] if x["done"]),
             "tracing": observability.status(),
-            "proof": {"held_outstanding": len(held),
+            "proof": {"held_outstanding": len(held), "breaker": prove.breaker.state(),
                       "oldest_held": held[0].at.isoformat() if held else None}}
 
 @app.get("/api/state", tags=["read"])

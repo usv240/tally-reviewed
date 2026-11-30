@@ -43,6 +43,8 @@ class MemoryStore:
         self.claims: dict[str, Claim] = {}
         self.proofs: dict[str, Proof] = {}
         self.held: dict[str, HeldQuestion] = {}
+        self.persist_held = False
+        """True only for the live service's store: its held questions are written to the S3 ledger."""
         self.vocabulary: dict[str, str] = {}
         """The provider's own names for foods, learned over time: "the usual crackers" -> a product."""
 
@@ -174,10 +176,14 @@ class MemoryStore:
         return sorted((p for p in self.proofs.values() if p.question == question), key=lambda p: p.at)
 
     # Held questions ----------------------------------------------------------
-    # A rule question whose proof could not run. It lives in this store like everything else, so it
-    # lasts until the container restarts; durable state is the review's F01, and the next step.
+    # A rule question whose proof could not run. On the live service each one, and each change to
+    # it, is also written to the S3 ledger (tally.held_ledger), so a restart cannot lose the promise.
     def put_held(self, h: HeldQuestion) -> HeldQuestion:
         self.held[h.id] = h
+        if self.persist_held:
+            from tally import held_ledger
+
+            held_ledger.save(h)
         return h
 
     def get_held(self, held_id: str) -> HeldQuestion:
