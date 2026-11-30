@@ -163,10 +163,12 @@ git clone https://github.com/usv240/tally-reviewed && cd tally-reviewed
 pip install -e ".[dev]"
 python -m evals.score --outage     # the before and after tables
 python -m evals.review_diff        # run 1 against run 2 of the review
-pytest -q                          # 252 tests; no model or AWS calls
+pytest -q                          # 283 tests; no model or AWS calls
 ```
 
 `tests/test_readme_numbers.py` checks every marked number on this page against the saved results, so this page cannot drift from the measurement.
+
+**The finding, kept as a check.** [`tests/test_outage_replay.py`](tests/test_outage_replay.py) replays the 30 answers October's agent actually gave during the outage through today's code, with the proof throttled. All 30 must come out held, in the code-written words, with the draft unsaid. It runs on every push.
 
 **Re-run the measurements yourself.** This needs AWS credentials with Bedrock access in `us-east-1`:
 
