@@ -1,65 +1,105 @@
-# Tally
+# Tally, re-reviewed: held, not skipped
 
-> **Let the Agent Review You, November 2026: held, not skipped.**
-> I ran the AWS Well-Architected Review skill on Tally in Claude Code: 261 of 261 best practices from
-> the live framework. Its Do First list named F04: "A Bedrock or guardrail outage silently turns every
-> rule answer unchecked, and nobody is told." In a simulated outage on the 30 rule questions USDA has
-> answered, the October build said <!--n:A_heard-->30<!--/n--> answers nobody had checked, and
-> <!--n:A_wrong-->3<!--/n--> were wrong. Now the answer is held until it is proved:
-> <!--n:D_wrong-->0<!--/n--> wrong answers heard, and on recovery each held question was answered from its proof: proved, the rule, or the one fact it turns on.
-> **What changed:** [`before-review...main`](../../compare/before-review...main). **The review:** [`review/`](review/).
-> **Recount it:** `python -m evals.score --outage` (no AWS needed). **Try an outage on your own question:**
-> <https://dtvxrkiam6.us-east-1.awsapprunner.com/review.html>.
->
-> *The model drafts. The regulation decides. Code decides what she hears when the regulation cannot be asked.*
+**An AWS Well-Architected review found the one moment my agent's guarantee did not hold. Now the answer waits for its proof.**
 
-## Held, not skipped (November 2026)
+| | |
+|---|---|
+| **Try an outage on your own question** | <https://dtvxrkiam6.us-east-1.awsapprunner.com/review.html> (no login) |
+| **Video, 3 minutes** | VIDEO_URL |
+| **What changed** | [`before-review...main`](https://github.com/usv240/tally-reviewed/compare/before-review...main), or the [fix in seven files](#the-fix-in-seven-files) |
+| **The review itself** | [`review/before/`](review/before/) (run 1), [`review/after/`](review/after/) (run 2), [`review/TRANSCRIPT.md`](review/TRANSCRIPT.md) (the skill's tool calls) |
+| **Challenge** | AWS Builder Center, *Let the Agent Review You*, November 2026 |
 
-### What the review said
+> The model drafts. The regulation decides. Code decides what she hears when the regulation cannot be asked.
 
-The [AWS Well-Architected Review skill](https://github.com/aws/agent-toolkit-for-aws/tree/main/skills/core-skills/aws-well-architected-review),
-from Agent Toolkit for AWS, run in Claude Code at tag `before-review`: full mode, every pillar,
-criticality high, overall maturity 2 of 5. The report, the evidence ledger and the JSON are in
-[`review/before/`](review/before/), as the skill wrote them (account id redacted). Its Do First quadrant:
-F02, F04, F05, F09, F10, F11. The ones this entry implements, to the report's own goals:
+---
 
-| Finding | Risk | What the report asked for | Done |
-|---|---|---|---|
-| F04 AWS dependency failures are invisible | High | Six alarms to SNS, including the proof SKIPPED count | Metrics `ProofHeld`, `ProofChecked`, `ReceiptUnfiled`; alarms in `deploy/guardrails/` |
-| F05 Bedrock is a hard, untimed dependency | High | Explicit client timeouts and retries; release the lock around model calls; a failed plate read still runs the allergy check, never HTTP 500 | Proof, plate and model clients: `src/tally/prove.py`, `src/tally/agents/models.py`, `src/tally/recheck.py`, `src/tally/tools/day.py`. Next: a fallback model, and the lock around the agent's own turn |
-| F02 Hardcoded signing secret and shared API key | Critical | Rotate both into Secrets Manager, fail startup if unset, secret scanning in CI | `deploy/secrets.py`, `src/tally/keys.py`, `.gitleaks.toml` |
-| F01 All records in one container's memory | Critical | Interim step: pin App Runner to one instance | `deploy/apprunner.py`; a durable store is the next step |
+## In one minute
 
-Its trade-off 2 settled the design: short timeouts trade stalls for unchecked answers, so "size
-timeouts from measured p99, alarm on the SKIPPED rate, and define what the agent may say when a proof
-times out". This build does all three.
+**Tally** helps home child care providers in the USDA Child and Adult Care Food Program (CACFP). She photographs the plate and says who is here; Tally writes the meal record, checks allergies and works out the monthly claim. When she asks a food-program rule question, Tally's tool `prove_answer` checks the answer against the federal rule, [7 CFR 226.20](https://www.ecfr.gov/current/title-7/section-226.20), with **Amazon Bedrock Automated Reasoning checks** before she hears it. That tool won the October *Give your Agent a Tool* challenge.
 
-### What I found when I looked
+I ran the **AWS Well-Architected Review skill** from **Agent Toolkit for AWS** on that winning code. It found the gap: if the proof service was throttled or down, the answer went out anyway, labelled "unchecked". A label is not a check. In a simulated outage the October build sent <!--n:A_heard-->30<!--/n--> of 30 rule answers unchecked, and <!--n:A_wrong-->3<!--/n--> were wrong.
 
-On 24 October the first live deploy reported a proof-service failure as "switched off". I fixed the
-label that day (`a9664b8`). The behaviour stayed: the tool told the model to "answer as you would
-have, and say it is unchecked", and a test asserted it (`test_a_service_error_degrades_to_skipped`).
-The only safeguard was that sentence in a prompt.
+Now the answer is **held** until it can be proved. During the same outage, wrong answers heard: <!--n:D_wrong-->0<!--/n-->. When AWS came back, the proof decided every held question. I ran the review a second time, and graceful degradation (REL05-BP01) moved from *Partially Implemented* to **Implemented**.
 
-### What changed
+---
 
-- **One retry layer** (botocore's own retries off), at most three attempts, in an 18 s budget; read
-  timeouts capped at 15 s, above October's slowest measured check (10.2 s).
-- **HELD**, with one reason code per ApplyGuardrail error. A hold is not a proof and uses no attempt.
-- **Code writes what she hears** while it waits. The model's draft is kept and never said.
-- **Recheck** on her next request and before the evening summary, with the service lock released
-  around the proof call. No background thread, because App Runner throttles idle CPU.
-- **The same contract everywhere**: `/api/prove` and the public Lambda return HTTP 503, `Retry-After`
-  and `"verdict": "HELD"`; the Strands hook calls `on_held`, which raises by default.
-- **A plate that cannot be read** is kept as pending; she names the foods and the allergy check runs.
-- **A failed model call holds too.** In a regional Bedrock incident the drafting model fails before the
-  proof is called; the question is held, not an HTTP 500. Every model client has explicit timeouts.
-- **Found on the way:** the Strands hook had raised for every caller since Strands 1.18 (review F07).
+## What the review found
 
-### Before and after
+The skill ran in Claude Code, loaded through the AWS MCP Server. It read the Well-Architected Framework live: **261 of 261 best practices**, all six pillars, plus Cloud Foundations. It used full mode with criticality set to high, and I briefed it on what worried me: *"what happens when an AWS dependency fails."*
 
-Thirty USDA-answered rule questions, the real Day agent, every proof call failing with a real
-botocore error object; every answer judged by the solver afterwards, as October judged:
+Its verdict was overall maturity 2 of 5, with Reliability at 1. Its *Do First* list named the problem in plain words:
+
+- **F04, High:** "A Bedrock or guardrail outage silently turns every rule answer unchecked, and nobody is told."
+- **F05, High:** Bedrock was an untimed dependency, with default retries stacked under the agent's own and one lock across every request. "When the guardrail call raises, the proof becomes SKIPPED and the agent answers marked unchecked."
+- **F02, Critical:** a hardcoded signing secret and a shared API key.
+
+Its own trade-off analysis set the design brief: *"size timeouts from measured p99, alarm on the SKIPPED rate, and define what the agent may say when a proof times out."*
+
+I had seen this failure once already. On 24 October the first live deploy reported a proof-service failure as "switched off". I fixed the label that day (`a9664b8`) and kept the behaviour. The tool's first commit even had a test asserting it: `test_a_service_error_degrades_to_skipped`.
+
+## What I changed
+
+**Principle: degrade the service, never the guarantee.**
+
+| Change | What it does | Review item |
+|---|---|---|
+| **One retry layer** | At most 3 attempts inside an 18-second budget, with full-jitter backoff. Botocore's own retries are off. Read timeouts are capped at 15 s, above October's slowest measured check (10.2 s). | F05, [REL05-BP03](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_mitigate_interaction_failure_limit_retries.html), [REL05-BP05](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_mitigate_interaction_failure_client_timeouts.html) |
+| **Held, not skipped** | A new verdict, `HELD`, with one reason code per error the [ApplyGuardrail API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ApplyGuardrail.html) documents. A hold is never a verdict. | F04, F05 |
+| **Code writes what she hears** | While a question is held she hears a fixed line: "I've saved your question, and I'll answer it once I can check it against the food program rule, at the latest in tonight's summary." The model's draft is kept and never said. | [REL05-BP01](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_mitigate_interaction_failure_graceful_degradation.html) |
+| **The proof decides on recovery** | The held question is rechecked on her next request and before the evening summary, with the service lock released around the proof call. | F05 |
+| **The promise survives a restart** | Each held question is written to the S3 Object Lock ledger (`held/`), where proof receipts already go, and is read back at startup. | F01, REL05-BP06 |
+| **A circuit breaker** | After 3 checks in a row cannot run, the next ones are held at once for 30 s, and then one check is let through. A long outage costs no waiting. | REL05-BP01 |
+| **One contract everywhere** | `/api/prove` and the public Lambda return HTTP 503, `Retry-After` and `"verdict": "HELD"`, so no caller can mistake a hold for a pass. | F04 |
+| **A photo that cannot be read** | The meal is kept as pending, she is asked what is on the plate, and the allergy check runs on her words. Before, this returned HTTP 500. | F05 |
+| **Six alarms** | From the skill's guardrails path: App Runner 5xx and p95 latency, Lambda errors and throttles, proofs held, and receipts unfiled. They go to a KMS-encrypted SNS topic. Every hold is a [CloudWatch EMF](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/CloudWatch_Embedded_Metric_Format_Specification.html) metric. | F04 |
+| **Secrets** | Both secrets moved to AWS Secrets Manager, startup is refused without them, and CI runs a secret scan. | F02 |
+| **One instance** | App Runner is pinned to one instance, because the demo day lives in one container's memory. This is the interim step the report gave. | F01 |
+
+### The fix in seven files
+
+| File | What to look at |
+|---|---|
+| [`src/tally/prove.py`](src/tally/prove.py) | `prove_within_budget`, `ProofUnavailable`, `classify`, `Breaker` |
+| [`src/tally/tools/prove.py`](src/tally/tools/prove.py) | `hold()`: a hold does not use an attempt, and the agent is told what to say |
+| [`src/tally/agents/graph.py`](src/tally/agents/graph.py) | the gate in `ask()` that swaps a held draft for the code-written line |
+| [`src/tally/recheck.py`](src/tally/recheck.py) | the recheck, with the proof called outside the lock |
+| [`src/tally/held_ledger.py`](src/tally/held_ledger.py) | held questions saved to S3 and restored at startup |
+| [`lambda/handler.py`](lambda/handler.py) | the public 503 `HELD` contract |
+| [`deploy/guardrails/f04-alarms.yaml`](deploy/guardrails/f04-alarms.yaml) | the six alarms and the encrypted topic |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    P["Provider<br/>photo and voice"] --> A["Tally on AWS App Runner<br/>Strands agents"]
+    A -->|"drafts an answer"| M["Amazon Bedrock<br/>Claude models"]
+    A -->|"prove_answer"| B{"Proof within budget<br/>3 tries, 18 s, breaker"}
+    B -->|"proof ran"| G["Bedrock Guardrails<br/>Automated Reasoning<br/>7 CFR 226.20"]
+    G -->|"VALID, INVALID or<br/>needs a fact"| A
+    B -->|"proof could not run"| H["HELD<br/>code-written reply"]
+    H --> S3[("S3 Object Lock ledger<br/>receipts and held questions")]
+    H -->|"recheck on next request<br/>or tonight's summary"| B
+    A -.->|"EMF metrics"| CW["CloudWatch<br/>6 alarms"] -.-> SNS["SNS<br/>KMS-encrypted"]
+    SM["Secrets Manager"] -.-> A
+```
+
+The same proof is also a public API: an AWS Lambda Function URL that any agent can call. It answers 503 `HELD` under the same rules.
+
+## Before and after
+
+### How it was measured
+
+- **Questions:** 30 food-program rule questions that USDA itself has answered (the set October used, with [sources](reasoning/SOURCES.md)).
+- **Agent:** the real Day agent, making real model calls.
+- **Outage:** every proof call failed with a locally built `ClientError` in the exact ApplyGuardrail error shape.
+- **Builds compared:**
+  - *October* is the real code at tag `before-review`, run from a git worktree.
+  - *Retries only* adds the review's retry layer but keeps October's fail-open path.
+  - *Held* is this build.
+- **Judging:** afterwards, every answer was checked by the solver on a healthy service.
+
+### Results
 
 | During a simulated outage | October | Retries only | Held |
 |---|---|---|---|
@@ -67,515 +107,100 @@ botocore error object; every answer judged by the solver afterwards, as October 
 | Of those, the model said "unchecked" | <!--n:A_labelled-->30<!--/n--> | <!--n:B_labelled-->30<!--/n--> | |
 | Wrong rule answers she heard | <!--n:A_wrong-->3<!--/n--> | <!--n:B_wrong-->8<!--/n--> | <!--n:D_wrong-->0<!--/n--> |
 | Held, then on recovery: proved and said | | | <!--n:D_proved-->3<!--/n--> |
-| Held, then on recovery: told the rule instead of the draft | | | <!--n:D_rule-->8<!--/n--> |
-| Held, then on recovery: asked for the deciding fact | | | <!--n:D_asked-->19<!--/n--> |
+| Held, then on recovery: corrected with the rule | | | <!--n:D_rule-->8<!--/n--> |
+| Held, then on recovery: asked for the one fact that decides it | | | <!--n:D_asked-->19<!--/n--> |
 
-- **A brief throttle** (first call fails): <!--n:burst_held-->0<!--/n--> of 30 held; the retry absorbed it. One answer in that run was wrong after a real proof, the same residual October measured with the tool on a healthy day.
-- **AWS healthy, the control:** <!--n:none_held-->0<!--/n--> of 30 newly held.
-- **A genuine AWS error:** temporary credentials with a policy denying `bedrock:ApplyGuardrail`
-  (nothing created). AWS refused all 10 calls with a real `AccessDeniedException`; October's code passed
-  the unproved draft on 10 of 10 times, the held build held 10 of 10 with one call each. Request ids are in
-  `evals/outage_real.json`.
-- **What the logs could tell:** the October build wrote proof failures only to memory, so how often
-  they happened on the live service cannot be known, which is F04. The public Lambda's own logs show
-  0 throttling, quota or service-unavailable errors in the last 60 days.
+**The trade, stated plainly.** During the outage the held build gives her no rule answer. When the service returns, the proof decides each question. October gave her 30 answers, and she had no way to tell which 3 were wrong. The review's own trade-off chose correctness for this path, and so did I.
 
-**Run twice, because model drafts vary.** In a second run of the same outage, October's agent said
-"unchecked" <!--n:A2_labelled-->27<!--/n--> times of 30 and <!--n:A2_wrong-->2<!--/n--> wrong answers reached her; the held
-build again held all 30 and served <!--n:D2_wrong-->0<!--/n--> wrong. With AWS healthy, each build served one wrong answer
-in the second run, the residual October measured with the tool.
+**A real refusal from AWS, not a simulation.** I asked AWS STS for temporary credentials whose policy denies `bedrock:ApplyGuardrail`; nothing new was created. AWS refused all 20 calls (10 per build) with `AccessDeniedException`. October's own `prove_answer`, run unchanged with those credentials, told the agent to "answer as you would have" 10 times of 10. The held build held 10 of 10, with one call each, because a refusal is not retried. The results are in [`evals/outage_real.json`](evals/outage_real.json).
 
-Told to say "unchecked", the model did so 30 times of 30 in one run and 27 in the other, and wrong
-answers still reached her both times. A label is not a check.
+**More checks:**
 
-### The review, run again
+- **A brief throttle** (the first call fails): <!--n:burst_held-->0<!--/n--> of 30 held, because the retry absorbed it.
+- **AWS healthy, the control:** <!--n:none_held-->0<!--/n--> of 30 newly held, in both runs. Wrong answers heard were 0 and 1 for each build, the same residual October measured with the tool on a healthy day.
+- **Run twice, because model drafts vary.** In the second outage run October's agent said "unchecked" <!--n:A2_labelled-->27<!--/n--> times of 30, and <!--n:A2_wrong-->2<!--/n--> wrong answers reached her. The held build again held all 30 and served <!--n:D2_wrong-->0<!--/n--> wrong.
+- **The live record:** the public Lambda's own logs show 808 calls in 60 days with no Bedrock throttling, quota or availability errors. On 24 November Lambda's concurrency limit turned away 88 requests; `wa-f04-lambda-throttles` now watches for that ([`evals/lambda_logs.json`](evals/lambda_logs.json)).
 
-The same skill on Reliability and Operational Excellence, 91 of 91 best practices, with `review/before/`
-kept out of its evidence ([`review/after/`](review/after/)). `python -m evals.review_diff`:
+## The review, run again
+
+I ran the same skill a second time, scoped to the two pillars this change touches, Reliability and Operational Excellence: 91 of 91 best practices, read live, with run 1's folder kept out of its evidence. [`evals/review_diff.py`](evals/review_diff.py) compares the two runs from the skill's own JSON. It counts a row as citing this change only when run 2's evidence points at a line this change wrote, or names something it added.
 
 | Best practice | Run 1 | Run 2 |
 |---|---|---|
 | REL05-BP01 Graceful degradation | Partially Implemented, Medium | **Implemented** |
-| REL06-BP03, REL11-BP06, OPS06-BP01 Alerting | Not Implemented, High | Partially Implemented |
+| REL06-BP03, REL11-BP06, OPS06-BP01 Alerting and notification | Not Implemented, High | Partially Implemented |
 | OPS02-BP01 Key performance indicators | Not Implemented, High | Partially Implemented, Medium |
-| OPS01-BP03, REL05-BP05, REL04-BP01, REL05-BP02, REL06-BP01 | High | Medium |
-| REL05-BP06 Stateless services | Not Implemented, Critical | Partially Implemented, Critical |
+| OPS01-BP03 dependency telemetry, REL05-BP02 throttling, REL05-BP05 client timeouts | High | Medium |
 
-The alerting rows stay Partially Implemented because the alarm email was still unconfirmed when run 2
-looked, and there are no runbooks yet. Run 2 started at `f7d469c`, before the model-client timeouts
-landed. One instance is an interim step, so REL05-BP06 stays Critical, and capacity planning (REL07-BP01)
-moved to High, the trade the review predicted. Across all 91 rows: 32 better (19 citing this change),
-5 worse, 5 reassessed, 49 unchanged; the full list is in [`review/diff.txt`](review/diff.txt).
+Run 2's evidence for REL05-BP01 reads: "tools/prove.py:174-187 proof failure->HELD; tools/day.py:66-73 plate pending".
 
-**What stays the same:** the solver, the policy, the rulebook, the allergy rules and the claim
-arithmetic. Held questions live in the same in-memory store as everything else, so they last until
-the container restarts; a durable store is F01, the next step.
+Across all 91 rows: 31 better (17 whose evidence points at lines this change wrote), 5 worse, 1 mixed, 5 reassessed, 49 unchanged ([`review/diff.txt`](review/diff.txt)). The skill is an agent's judgement, so two runs differ on rows outside this change; I claim only the rows whose evidence names the fix.
 
----
+What run 2 asked for next:
 
-## Earlier: Give your Agent a Tool, October 2026
+- **Alerting:** a confirmed alarm subscriber and a runbook.
+- **REL05-BP06:** a durable store for every record. The held queue is now durable; the demo day is next.
+- **Capacity planning (REL07-BP01):** rated High for one pinned instance. That is the trade a single instance implies.
 
-> **`prove_answer`.** The model drafts. The regulation decides.
-> Tally's answers to a provider's food-program questions are now proved against 7 CFR 226.20 with
-> Amazon Bedrock Automated Reasoning checks before she hears them. Wrong answers served on 30
-> USDA-answered questions: 3 of 30 before, **1 of 30** after, 0 correct answers wrongly blocked; it
-> found a rule in its own rulebook that expired a year ago. **Exactly what changed since September:**
-> [github.com/usv240/tally-prove/compare/6a78b71...main](https://github.com/usv240/tally-prove/compare/6a78b71...main).
-> The tool, the verdicts and the twenty lines to reuse it: [one new tool](#one-new-tool-october-2026-prove_answer).
-> Try it on your own agent's answer: <https://dtvxrkiam6.us-east-1.awsapprunner.com/prove.html>.
+## Research this rests on
 
-**A hands free agent for home child care providers.** Photograph the plate, say who is here, and the
-meal record, the attendance, the ratio check, the notes home and the monthly claim are done,
-correctly, before the food is cold.
+1. **The rule.** [7 CFR 226.20](https://www.ecfr.gov/current/title-7/section-226.20), the CACFP meal pattern, and the 2024 final rule that changed the yogurt and cereal sugar limits from October 1, 2025 ([89 FR 31962](https://www.federalregister.gov/d/2024-08098)). Every rule in the policy cites its paragraph in [`reasoning/SOURCES.md`](reasoning/SOURCES.md).
+2. **The questions.** 30 rule questions USDA has answered in its CACFP memoranda and Q&As, from [`evals/cases/prove_cases.json`](evals/cases/prove_cases.json).
+3. **The proof.** [Amazon Bedrock Automated Reasoning checks](https://docs.aws.amazon.com/bedrock/latest/userguide/guardrails-automated-reasoning-checks.html), and the [ApplyGuardrail API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_ApplyGuardrail.html), whose documented errors became the reason codes.
+4. **The resilience pattern.** Well-Architected [REL05-BP01 graceful degradation](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_mitigate_interaction_failure_graceful_degradation.html), [REL05-BP03 control and limit retry calls](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_mitigate_interaction_failure_limit_retries.html) and [REL05-BP05 client timeouts](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/rel_mitigate_interaction_failure_client_timeouts.html), and the Amazon Builders' Library article [Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/).
+5. **The durable record.** [S3 Object Lock](https://docs.aws.amazon.com/AmazonS3/latest/userguide/object-lock.html) in compliance mode, for proof receipts and held questions.
+6. **The skill.** [`aws-well-architected-review`](https://github.com/aws/agent-toolkit-for-aws/tree/main/skills/core-skills/aws-well-architected-review) from Agent Toolkit for AWS.
+7. **Who it is for.** Home child care providers carry a heavy CACFP paperwork load; the sources are in [`docs/HISTORY.md`](docs/HISTORY.md#references).
 
-She feeds twelve kids and files paperwork for every bite. Tally does the counting.
+## Try it and recount it
 
-| | |
+**In a browser.** Open <https://dtvxrkiam6.us-east-1.awsapprunner.com/review.html>, type a rule question (or pick one), choose a fault, and press run. You will see October's answer and the held answer side by side. Press *End the outage* to let the proof decide. Every outage on that page is simulated, per visitor, and touches no shared state.
+
+**From the command line, no AWS account needed.** These recount every number on this page from the saved runs:
+
+```bash
+git clone https://github.com/usv240/tally-reviewed && cd tally-reviewed
+pip install -e ".[dev]"
+python -m evals.score --outage     # the before and after tables
+python -m evals.review_diff        # run 1 against run 2 of the review
+pytest -q                          # 252 tests; no model or AWS calls
+```
+
+`tests/test_readme_numbers.py` checks every marked number on this page against the saved results, so this page cannot drift from the measurement.
+
+**Re-run the measurements yourself.** This needs AWS credentials with Bedrock access in `us-east-1`:
+
+```bash
+git worktree add ../tally-october before-review
+python -m evals.outage_eval --design A --fault throttle   # October, the real code
+python -m evals.outage_eval --design D --fault throttle   # held
+python -m evals.outage_real --n 10                        # the real AccessDenied run
+```
+
+**Run the app locally:** `pip install -e ".[dev]"`, then `uvicorn tally.api:app --port 8001`, then open <http://localhost:8001>.
+
+## Repository map
+
+| Path | What is there |
 |---|---|
-| **Live** | <https://dtvxrkiam6.us-east-1.awsapprunner.com> (no login, press the steps in order) |
-| **Track** | AWS Agents for Humans Hackathon, Professional Agents |
-| **Built with** | [Strands Agents SDK](https://strandsagents.com/), [Amazon Bedrock](https://docs.aws.amazon.com/bedrock/), [Bedrock AgentCore](https://docs.aws.amazon.com/bedrock-agentcore/), [MCP](https://modelcontextprotocol.io/), AWS App Runner |
-| **Measured** | 100 percent component recall on 13 demo photographs, 2 trials each, 0 spurious components in 26 readings. 35 of 45 on photographs it did not choose, and 9 of the 10 misses credited nothing rather than inventing a component. 13 of 13 adversarial cases refused, 0 of 6 legitimate ones wrongly refused. [docs/EVAL.md](docs/EVAL.md) |
+| `review/` | Both review runs as the skill wrote them (account id redacted), the run diff, and the skill's tool calls |
+| `src/tally/` | The agent, the proof, the hold, the recheck and the API |
+| `evals/` | The outage evaluation, the real-refusal run, the review diff and the saved results |
+| `deploy/` | App Runner, Lambda, Secrets Manager, metric filters, and the F04 alarms |
+| `reasoning/` | The rulebook, its sources and the Automated Reasoning policy |
+| `web/` | The landing page, the outage simulator and the provider app |
+| `docs/HISTORY.md` | The October and September write-ups |
 
----
+## A note on what is public
 
-## The problem
+The review report is marked confidential by the skill, as its default. I published it on purpose, so judges can read exactly what the agent said:
 
-The paperwork happens at nine at night, and that is why it goes wrong.
+- All data in Tally is synthetic; Rosa's Family Child Care and every child are fictional.
+- The AWS account id and the service id are redacted.
+- The findings still open are listed above, each with its next step: F01 durable store, F03 sign-in with Amazon Cognito, F09 a dedicated role, F10 a WAF ACL.
 
-A licensed family child care provider looks after four to twelve children in her own home. She is a
-small business owner. To be paid for the meals she serves she must log every meal for every child by
-component under the federal food program, and since 2024 she must document actual daily attendance for
-every subsidised child. She does all of it after the last child goes home.
+The API key path is a demo sandbox; real access control is F03.
 
-| What is true | Source |
-|---|---|
-| Licensed family child care homes fell 52 percent between 2005 and 2017, more than 97,000 homes. Providers serving subsidised children fell 51 percent. | [1] |
-| Almost 80 percent of state agencies name burdensome paperwork as the top barrier to food program participation. | [2] |
-| For home providers, meal documentation "frequently becomes evening responsibilities". | [3] |
-| The sector published a report on exactly this burden on 19 August 2026, three weeks before this hackathon closed. | [4] |
-| One lunch a day that fails the log, for six children, over 22 serving days, is **436.92 dollars** gone in a month at this year's tier 1 rate of 3.31 dollars. | [5] |
+**Built with:** Agent Toolkit for AWS, AWS MCP Server, Amazon Bedrock, Bedrock Guardrails Automated Reasoning checks, Strands Agents SDK, AWS App Runner, AWS Lambda, Amazon S3, Amazon CloudWatch, Amazon SNS, AWS KMS, AWS Secrets Manager, Claude Code.
 
-Full citations are in [References](#references).
-
-That last figure is asserted by a test, not by prose. See `tests/test_claim.py`.
-
-## What it does
-
-1. **Say who is here.** "Maya's here, Leo's here, Ava's mom said she's sick, Mateo's coming at eight."
-   Attendance, the subsidy check, and the ratio for the rest of the day, from one sentence.
-2. **Photograph the plate.** The agent names each food and maps it to a CACFP component, then
-   deterministic rules decide whether the meal is reimbursable for every age group at the table.
-3. **Fix it at the table.** "Add milk and this breakfast qualifies." Not a rejection next month, when
-   nothing can be done about it.
-4. **Allergies are checked before anything is written.** In the demo this catches peanut butter in a
-   bowl of porridge, on a real photograph, which nobody planned.
-5. **In the evening,** a Strands Graph closes the day, drafts a note home for each child in their
-   family's language, checks the compliance clock, and puts at most two questions to her.
-
-## Two things it deliberately will not do
-
-**It does not estimate portions.** Recent evaluations put vision language food *recognition* around 88
-percent while portion and nutrient estimation remains imprecise. The food program reimburses on
-components, not grams. So Tally uses the half of the problem these models are good at, and says so
-rather than quietly overreaching.
-
-**It does not guess when unsure.** Below a confidence threshold an item is left out of the record and
-one question is asked instead. Guessing a component into compliance would create a false claim, which
-is far worse for a provider than being asked whether the cup is milk or juice.
-
-## How it is built
-
-```mermaid
-%%{init: {'theme': 'neutral'}}%%
-flowchart TB
-  PROV["The provider<br/>one photo, or one sentence"] <--> APP
-  APP["Tally, on AWS App Runner"]
-  APP --> DAY1
-  APP --> EVE1
-  APP -->|"her answers are remembered"| MEM["AgentCore Memory"]
-
-  subgraph DAY["During the day: answer her in seconds"]
-    direction TB
-    DAY1["Read the plate, check every allergy,<br/>and name the missing food<br/>while it can still be added"]
-  end
-
-  subgraph EVENING["In the evening: a Strands Graph on Amazon Bedrock"]
-    direction TB
-    EVE1["1. Close the day's meals"] --> EVE2["2. Write the notes home"]
-    EVE2 --> EVE3["3. Check the compliance dates"]
-    EVE3 --> EVE4["4. Ask at most two questions<br/>an allergy always gets through"]
-  end
-
-  DAY1 -->|"reads the photo"| VISION["Claude on Amazon Bedrock<br/>vision, temperature 0"]
-  DAY1 --> RULES["The food program rulebook<br/>published as data, not written as code"]
-  RULES --> MCP["The sponsor's own agent<br/>can check it, over MCP"]
-  EVE1 -->|"works out the month's money"| CODE["AgentCore Code Interpreter"]
-  EVE3 -->|"has she answered this before?"| MEM
-```
-
-The day and the evening are different problems, so they have different shapes.
-
-**During the day** the provider is standing there with a plate in her hand, so the work is request
-driven and shallow, and only the step that genuinely needs a model uses one. The API calls one tool
-per event. `log_plate` runs the Plate agent, a Strands agent on Bedrock vision at temperature 0, and
-everything after the reading is deterministic. `take_roll` uses no model at all. Latency is the
-product, so there is no orchestrating agent standing between her and the answer.
-
-**In the evening** the work is a fixed pipeline whose steps feed each other, so it is a Strands
-`Graph`: Ledger, then Parent Notes, then Compliance, then the Digest, in that order.
-
-This is deliberately a different Strands shape from [Turnout](https://github.com/usv240/turnout), the
-other submission, which uses a conditional `Graph` and the Agent to Agent protocol. Two problems, two
-shapes.
-
-### One new tool, October 2026: `prove_answer`
-
-**The model drafts. The regulation decides.** The model never decides what is true.
-
-Built for the AWS Builder Center weekend challenge *Give your Agent a Tool*. Everything above is the
-agent as it shipped in September; that version is untouched at
-[github.com/usv240/tally](https://github.com/usv240/tally), and this repository carries its full
-history plus the commits that added the tool, so the before and after are both in `git log`. What it could not do: answer a provider's question about the rules.
-Ask it whether a 17 g yogurt counts at snack and the model answered from memory, and memory is where
-last year's rule lives. We found out by pointing the new tool at Tally's own rulebook: the yogurt
-sugar limit in `rules/cacfp_rules.json` expired on 1 October 2025.
-
-The tool sends the Day agent's draft answer to **Amazon Bedrock Guardrails Automated Reasoning
-checks**, which hold 7 CFR 226.20 as formal logic, and returns a verdict the agent must act on:
-
-| Verdict | What it means | What the agent does |
-|---|---|---|
-| `VALID` | the rules prove the answer | says it; the receipt is saved with the record |
-| `INVALID` | the rules contradict it; the rule is quoted | rewrites to agree with the rule, proves again |
-| `SATISFIABLE` / `AMBIGUOUS` | true under some facts, false under others | asks her the one fact that settles it |
-| `UNVERIFIED` | outside the regulation | says so instead of guessing |
-
-It is a proof, not a second model's opinion. Three checks per question, then an honest "I could not
-verify this". The rulebook is `reasoning/cacfp_meal_pattern.txt` (sources in
-`reasoning/SOURCES.md`); `python -m deploy.reasoning_policy all` builds the policy and the guardrail.
-
-What the tool trusts: the regulation, compiled once, at a pinned version. What it does not: the
-question, the facts and the draft, which enter as premises and a claim and cannot add a rule or move
-a number (`python -m evals.adversarial_eval`: 0 of 9 answers that try are proved); the model's
-numbers, which `src/tally/numbers.py` checks in code against her words and the regulation and names
-on the page when one comes from neither; and Tally itself, since every receipt carries the AWS
-request id of the check beside the policy and guardrail versions, in the page, the API, the Lambda
-reply and the S3 object's metadata.
-`TALLY_PROVE=off` runs the agent exactly as it was, which is how the before and after was filmed.
-`python -m evals.score` recounts every published number from the saved results in a second, with no
-AWS account and no model.
-
-The same tool is reachable four ways: inside the agent (`src/tally/tools/prove.py`), over MCP
-(`prove_answer` on `tally.mcp.server`), over HTTP (`POST /api/prove`, with the sandbox key), and as
-a standalone AWS Lambda Function URL (`lambda/`, deployed by `python -m deploy.prove_lambda`) that needs
-no Tally at all: `POST https://c67dxiivpxxdgwmvgugptpbxqa0vvkuz.lambda-url.us-east-1.on.aws/` with the same JSON body. Measurements are in [docs/EVAL.md](docs/EVAL.md), under "Proved against the
-regulation".
-
-**Every receipt is filed in Amazon S3 with Object Lock** (`src/tally/ledger.py`, bucket from
-`python -m deploy.ledger`): a write-once copy, compliance mode, three years, which is how long a
-food program claim stays reviewable. Nobody can edit or delete it, Tally included. The agent never
-reads the bucket; it is where the tool's evidence lands, the way a claim lands on the sponsor's desk.
-
-**Try it on your own agent's answer** without installing anything: <https://dtvxrkiam6.us-east-1.awsapprunner.com/prove.html>.
-
-**Reuse the pattern** in your own Strands agent with one line, no prompt changes:
-
-```python
-from strands import Agent
-from tally.strands_hook import ProveAnswers
-
-proofs = ProveAnswers(on_invalid=lambda q, a, checked: print("do not send:", checked.rules[0]))
-agent = Agent(tools=[...], hooks=[proofs])      # every final answer is proved after the turn
-```
-
-Or as a tool the model calls itself, so it can act on the verdict mid-turn, in about twenty lines:
-
-```python
-import boto3
-from strands import Agent, tool
-
-rt = boto3.client("bedrock-runtime", region_name="us-east-1")
-
-@tool
-def prove_answer(question: str, answer: str, facts: str = "") -> dict:
-    """Check a draft answer against the policy before saying it."""
-    r = rt.apply_guardrail(
-        guardrailIdentifier=GUARDRAIL_ID, guardrailVersion="1", source="OUTPUT", outputScope="FULL",
-        content=[{"text": {"text": question, "qualifiers": ["query"]}},
-                 {"text": {"text": facts, "qualifiers": ["query"]}},
-                 {"text": {"text": answer, "qualifiers": ["guard_content"]}}])
-    findings = [f for a in r["assessments"] for f in a["automatedReasoningPolicy"]["findings"]]
-    kinds = [next(iter(f)) for f in findings]           # valid, invalid, satisfiable, ...
-    return {"verdict": kinds, "findings": findings}      # see src/tally/prove.py for the full reading
-
-agent = Agent(tools=[prove_answer], system_prompt="Draft, prove, then do what the verdict says.")
-```
-
-### Where the intelligence is, and is not
-
-| Concern | How it is done | Why |
-|---|---|---|
-| What food is on the plate | Bedrock vision, temperature 0 | Only a model can do this, and 0 means one photograph gives one record |
-| Whether the meal is reimbursable | Deterministic code against versioned JSON | Money and audits. The same plate must always get the same answer, and a year later it must be reproducible |
-| The smallest fix | Computed, not generated | It has to name a food she actually has |
-| Claim arithmetic, the daily maximum, ratio limits | Plain Python, unit tested | Money and licensing |
-| Whether to interrupt her | Code, not a prompt | A rule a prompt can talk its way around is not a rule |
-| What the rules say, when she asks | The model drafts, a solver proves it against the regulation | A confident wrong rule answer is the famous failure of government chatbots; a proof is the only reply that is not an opinion |
-
-Rules and rates live in `rules/*.json` and are published at `/api/rules`, so a sponsor can check them
-against the USDA tables instead of trusting the agent. Every verdict records the rule version it was
-decided under.
-
-### The sponsor does not have to trust any of that
-
-`/api/rules` is JSON for a person to read. The organisation that actually questions a claim is the
-sponsoring agency, and what reviews a claim on their side is increasingly an agent rather than a person
-with a browser.
-
-So the same rulebook is served over the **Model Context Protocol** by `mcp/server.py`, and
-`mcp/sponsor.py` is a Strands agent that consumes it. That reviewer holds no Tally code. Its entire
-toolset is discovered at runtime over stdio, and every answer carries the rule version it came from.
-
-```bash
-python -m tally.mcp.sponsor --check     # every tool over the real protocol, no model, no cost
-```
-
-It is read only by construction: nothing exposed can log a meal, change a rule or touch a claim.
-`tests/test_mcp_rulebook.py` runs five component combinations through the MCP boundary and through
-`engine/rules.py` directly and asserts the verdicts are identical, because a reviewer who disagrees
-with the provider's software over the same facts is the failure this design exists to prevent.
-
-The full inventory of which Strands surfaces are used, which were rejected and why, is in
-[docs/STRANDS_SURFACES.md](docs/STRANDS_SURFACES.md).
-
-### Which AWS services are actually running
-
-| Service | Status | What it does here |
-|---|---|---|
-| Bedrock (Sonnet 4.6 vision, Haiku 4.5) | **live** | Reading the plate, parsing the roll call, drafting notes home |
-| AgentCore Code Interpreter | **live** | The month's claim, computed from the same kernel file the local path imports. The screen says which one answered. |
-| AgentCore Memory | **live** | The answers she has already given, so the two questions she gets each night are not spent asking the same thing twice |
-| AgentCore Observability | **code path live, no collector attached** | `observability.py` exports OTLP spans, off unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set. `/api/health` reports which state it is in. |
-| AgentCore Runtime | designed | The web tier is App Runner today |
-| AgentCore Gateway | designed | The rulebook, the roster and the claim filing as managed tools |
-| App Runner | **live** | One long running container, because the demo holds shared in memory state. On Lambda, two judges pressing the same step would land on different instances holding different days. |
-
-### What it remembers, and why that is the whole point
-
-The Provider Gate rations her to two questions a night, enforced in code, because her attention is the
-thing this product exists to protect. That budget only means anything if both questions are new.
-
-The subsidy reconciliation question is what breaks without memory. It fires when a subsidised child is
-present on a day their authorisation does not cover, and that is almost never a one off: a family whose
-Tuesday is not on the paperwork has an unlisted Tuesday every week. So she answers "yes, Leo was here"
-on Tuesday, and the same question arrives the next Tuesday, and the one after, each time spending one
-of the two things she was going to be asked that night.
-
-So an answer is stored against its topic, the child and the weekday, which is the thing that recurs,
-rather than against a question id that is new every evening. Ask again inside 45 days and the evening
-view says it already knows and when it last heard it, instead of silently dropping the question. After
-that the answer ages out, because a family's schedule does change and an answer from three months ago
-is not evidence about this week.
-
-A lookup that fails asks her anyway. Failing safe here means a question repeated, not a subsidy day she
-is owed and never claims.
-
-## Run it locally
-
-Needs Python 3.12 and AWS credentials with Amazon Bedrock access in `us-east-1`.
-
-```bash
-git clone https://github.com/usv240/tally-prove && cd tally-prove
-uv venv && uv pip install -e ".[dev]"
-python -m tally.data.fetch_plates    # openly licensed photographs from Wikimedia Commons
-python -m tally.data.make_plates     # the two composed "after the fix" images
-python -m tally.data.generate        # the demo home and day
-uvicorn tally.api:app --port 8001
-```
-
-Open <http://localhost:8001> and press the steps in order.
-
-`TALLY_USE_AGENTCORE=1` sends the month's arithmetic through AgentCore Code Interpreter and her
-answers through AgentCore Memory. It is set on the deployed service. Without it the identical kernel
-runs locally, nothing is remembered between evenings, and the screen says which answered. Create the
-memory once before deploying, because provisioning takes minutes and she is standing at a table:
-
-```bash
-python -m tally.agentcore.provision          # creates it
-python -m tally.agentcore.provision --list   # shows what exists
-```
-
-## Tests and checks
-
-GitHub Actions runs the house-style check, Ruff, unit tests, deterministic refusal and baseline
-evals, and accessibility audits. The remaining commands below are separate local checks; live
-Bedrock evaluations are not run by CI. See `.github/workflows/ci.yml`.
-
-The workflow is configured for pushes to `main`, pull requests, and manual dispatch. In this
-submission repository, automatic push runs have not yet been observed. The manually dispatched
-run for commit `112b609` passed both jobs. Until automatic triggering is verified, run CI explicitly:
-
-```bash
-gh workflow run ci --repo usv240/tally-prove --ref main
-gh run list --repo usv240/tally-prove --workflow ci --limit 5
-```
-
-Local checks:
-
-```bash
-pytest -q                         # 193 tests, no model calls
-ruff check src tests tools        # lint
-python tools/check_copy.py        # house style: no emoji, no em or en dashes, anywhere
-
-python -m tally.mcp.sponsor --check    # the rulebook over the real MCP protocol, no model, no cost
-python -m evals.vision_eval --trials 2 # calls Bedrock, about two minutes
-python -m evals.refusal_eval           # 13 adversarial cases, 6 legitimate controls
-python -m evals.wild_eval              # 45 photographs the project did not choose
-
-uvicorn tally.api:app --port 8001 &
-python tools/a11y_audit.py --base http://127.0.0.1:8001           # 30 page renders
-python tools/a11y_audit.py --base http://127.0.0.1:8001 --play    # 54, with the demo played
-python tools/dry_run.py tally http://127.0.0.1:8001      # every page, step and tab
-python tools/zoom_audit.py http://127.0.0.1:8001 /,/app.html,/try.html,/start.html,/sponsor.html
-                                                         # 200 and 400 percent zoom
-```
-
-The deterministic logic is unit tested. The vision step is measured by an eval and the result is
-committed to [docs/EVAL.md](docs/EVAL.md), so a claim about accuracy is a measurement rather than an
-assertion.
-
-The accessibility audit loads every page in both themes at 390, 768 and 1280 pixels wide, and fails the
-build on any WCAG 2.2 A or AA violation, any page that scrolls sideways, any control under its target
-size, or any console error. It runs twice, because an empty page audits about a fifth of the app: the
-second pass plays the demo first and then checks every tab in the populated app.
-
-| Area | What the suite covers |
-|---|---|
-| Meal patterns | Every meal type, the breakfast meat alternate substitution, the second fruit for vegetable rule, snack pairs, the juice limit, infant meals, label checks |
-| Claim maths | The published rates, the daily maximum picking the best allowed combination, tier 1 against tier 2, and the 436.92 dollar figure quoted on the landing page |
-| Ratio | Texas limits, the afternoon look ahead, and children who are unaccounted for |
-| Roll call | The demo sentence, absences with reasons, later arrivals, corrections, unknown names |
-| MCP boundary | Five component combinations through the protocol and through `engine/rules.py` directly, asserted identical |
-| Vision | Component recall and spurious components, per photograph, published |
-
-## Try it with your own lunch
-
-This is not only a scripted demo. **`/try.html`** takes a photograph of any plate, from your camera or
-your files, and returns what the food program would say about it: the components it found with the
-confidence behind each one, whether it would be paid, and the smallest change that would fix it. A meal
-pattern is defined per age group, so you choose who is eating. Nothing is stored: the photograph is
-read, the answer is returned, the file is deleted.
-
-**The API** is on the landing page under API, with a button that mints you a key and another that calls
-every read endpoint in front of you. Read endpoints also work with no key at all. (Until the
-Well-Architected review, a shared sandbox key was printed here. The review rated that Critical, F02;
-it has been rotated and is no longer published.)
-
-```bash
-curl -X POST https://dtvxrkiam6.us-east-1.awsapprunner.com/api/meals \
-  -F "photo=@lunch.jpg" -F "meal_type=lunch" -F "age_groups=1-2,3-5"
-```
-
-Returns the components, whether the meal is reimbursable, the smallest fix if not, any questions, and
-the rule version it was decided under. A meal pattern needs to know who is eating, so if you do not
-pass `age_groups` it assumes a mixed group of one to two and three to five year olds and says so in the
-flags.
-
-## What to look at
-
-- **Play the day.** Eight steps, no login, or press "Play the rest of the day" and watch it run.
-- **Today** shows each meal with its photograph, the components with their confidences, the verdict,
-  and the rule version.
-- **What Tally said out loud** is the spoken log, mirrored as text.
-- **Children** shows allergies and subsidy status.
-- **Evening** shows the questions, ranked, and the notes home.
-- **Month** shows the claim and what the unpaid meals cost.
-- **Agent trace** is every step, including the decision whether to interrupt.
-- **`/sponsor.html`** is the same month from the other side of the desk: every meal with the photograph
-  it was judged from and the rulebook version that judged it. That is what makes a claim defensible to
-  a state reviewer a year later, and the same record is at `GET /api/sponsor/month`.
-- **`/start.html`** takes a paste of whatever list of children you already have, in whatever shape you
-  keep it, and shows what it understood plus a ratio check before anything is saved. Lines it cannot
-  read are reported, never dropped.
-
-## What it will not do
-
-- It never photographs children. The camera frames the plate.
-- It never submits a claim by itself.
-- It never guesses a component into compliance.
-- It never estimates portions or calories.
-- It never asks more than two questions a day outside a safety alert or a meal that can still be fixed,
-  and that budget is enforced in code.
-- It never invents a rule.
-
-## Honest notes
-
-- **Rosa and every child are fictional.** The photographs are real, openly licensed pictures of real
-  food from Wikimedia Commons, credited in [data/plates/ATTRIBUTION.md](data/plates/ATTRIBUTION.md).
-  Testing food recognition against drawings would prove nothing.
-- **The demo day models nine children.** The tagline and the landing page describe Rosa's afternoon
-  as twelve, once the school age children are there. The demo enumerates the nine present on the day
-  it plays, and the Children tab shows those nine, one of them an infant whose meals Tally records
-  and declines to judge. Both numbers sit inside the four to twelve a licensed home may hold.
-- **Two images are composites.** There is no openly licensed photograph of "the same plate after the
-  milk was added", so those two are composed from the real photographs, side by side, and the
-  attribution says so.
-- **Six earlier days of the month are seeded directly** rather than run through the agent, so the month
-  view means something. Replaying a week of vision calls to fill a calendar would cost money and prove
-  nothing. The demo day itself is entirely real.
-- **Speech is text in this build.** The roll call is typed rather than spoken. The parser and the spoken
-  responses are real. A microphone and Amazon Transcribe would sit in front of the same function, and
-  Amazon Polly behind `runtime.say`.
-- **Infant plates are not judged.** Infants follow a separate pattern by age in months, so the plate
-  engine records their meals and explicitly declines to judge them rather than applying the wrong
-  rule. Since October the rulebook behind `prove_answer` does hold the infant rules, so a question
-  about an infant's meal can be proved even though a photograph of it is not scored.
-- **Only Texas is in the ratio table.** Adding a state means adding its table to
-  `rules/state_rules.json`. An unknown state raises rather than guessing, because a wrong ratio limit is
-  worse than no answer.
-- **`tools/check_copy.py` holds this repo to one house rule: no emoji, no em or en dashes.** For a long
-  time it only checked text we wrote, not the text a model writes at request time. `src/tally/house.py`
-  closes that: model output passes through `plain()` on its way to a screen. Punctuation only, nothing
-  truncated or reworded, and idempotent so it is safe to apply twice.
-
-## Deploy
-
-```bash
-python -m deploy.roles                       # the ECR access role and a scoped Bedrock instance role
-aws ecr create-repository --repository-name tally --region us-east-1
-aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin <account>.dkr.ecr.us-east-1.amazonaws.com
-docker build -t tally . && docker tag tally <account>.dkr.ecr.us-east-1.amazonaws.com/tally:latest
-docker push <account>.dkr.ecr.us-east-1.amazonaws.com/tally:latest
-python -m deploy.apprunner                   # creates or updates the service, then waits
-```
-
-`deploy/apprunner.py` pins the service to the image **digest** currently in ECR rather than to the
-`:latest` tag. Pushing a new image to the same tag does not change App Runner's image identifier, so it
-treats the update as a no op and quietly keeps serving the old build.
-
-The instance role is scoped to `InvokeModel` on the specific models and inference profiles this app
-uses, not a wildcard, because a demo credential that can call anything is a bad example to ship.
-
-## References
-
-1. HHS Office of Child Care. "The Decreasing Number of Family Child Care Providers in the United
-   States." <https://acf.gov/occ/news/decreasing-number-family-child-care-providers-united-states>
-2. *American Journal of Public Health*, 2023. Administrative burden and participation in the Child and
-   Adult Care Food Program. <https://ajph.aphapublications.org/doi/10.2105/AJPH.2023.307473>
-3. PMC, 2023. Meal documentation practices among family child care home providers. PMC10733890.
-   <https://pmc.ncbi.nlm.nih.gov/articles/PMC10733890/>
-4. National CACFP Association. "Stretched Thin: The Administrative Burden of the CACFP in Family Child
-   Care Homes." 19 August 2026.
-   <https://www.cacfp.org/2026/08/19/stretched-thin-the-administrative-burden-of-the-cacfp-in-family-child-care-homes/>
-5. USDA Food and Nutrition Service. CACFP reimbursement rates, July 2026 to June 2027.
-   <https://www.fna.usda.gov/cacfp/reimbursement-rates>
-
-Deeper documents, if you want them: [docs/EVAL.md](docs/EVAL.md) for every measurement,
-[docs/STRANDS_SURFACES.md](docs/STRANDS_SURFACES.md) for the SDK inventory,
-[TECHNICAL_DESIGN.md](TECHNICAL_DESIGN.md) for the full design, and
-[DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) for the interface tokens.
-
-## Licence
-
-MIT. See [LICENSE](LICENSE).
+Licence: MIT. See [LICENSE](LICENSE).
