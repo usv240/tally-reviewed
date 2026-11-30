@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | **Try an outage on your own question** | <https://dtvxrkiam6.us-east-1.awsapprunner.com/review.html> (no login) |
-| **Video, 3 minutes** | VIDEO_URL |
+| **Video, 2:44** | <https://youtu.be/SRbXI8GMw3Y> |
 | **What changed** | [`before-review...main`](https://github.com/usv240/tally-reviewed/compare/before-review...main), or the [fix in seven files](#the-fix-in-seven-files) |
 | **The review itself** | [`review/before/`](review/before/) (run 1), [`review/after/`](review/after/) (run 2), [`review/TRANSCRIPT.md`](review/TRANSCRIPT.md) (the skill's tool calls) |
 | **Challenge** | AWS Builder Center, *Let the Agent Review You*, November 2026 |
