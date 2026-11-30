@@ -44,6 +44,19 @@ app = FastAPI(
 )
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
+
+
+@app.middleware("http")
+async def revalidate_pages(request, call_next):
+    """Pages, styles and scripts are revalidated on every visit, so a returning visitor never mixes
+    a cached stylesheet with a new page. Without a Cache-Control header browsers guess a lifetime."""
+    response = await call_next(request)
+    path = request.url.path
+    if path == "/" or path.endswith((".html", ".css", ".js")):
+        response.headers["Cache-Control"] = "no-cache"
+    return response
+
+
 # Off unless an OTLP endpoint is configured. See tally/observability.py for why.
 observability.setup()
 

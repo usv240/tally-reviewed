@@ -19,7 +19,7 @@ import time
 import boto3
 
 REGION = "us-east-1"
-ACCOUNT = "<account>"
+ACCOUNT = boto3.client("sts").get_caller_identity()["Account"]
 ACCESS_ROLE = f"arn:aws:iam::{ACCOUNT}:role/AppRunnerECRAccessRole"
 INSTANCE_ROLE = f"arn:aws:iam::{ACCOUNT}:role/AgentsForHumansBedrockRole"
 REGISTRY = f"{ACCOUNT}.dkr.ecr.{REGION}.amazonaws.com"

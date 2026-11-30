@@ -58,11 +58,13 @@ runtime = boto3.client("bedrock-runtime", region_name=REGION)
 
 
 def load() -> dict:
-    return json.loads(DEPLOYED.read_text()) if DEPLOYED.exists() else {}
+    from deploy import load_state
+    return load_state()
 
 
 def save(state: dict) -> None:
-    DEPLOYED.write_text(json.dumps(state, indent=2) + "\n")
+    from deploy import save_state
+    save_state(state)
 
 
 def find_policy() -> str | None:

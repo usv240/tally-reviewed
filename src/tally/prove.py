@@ -52,6 +52,13 @@ def enabled() -> bool:
     return os.environ.get("TALLY_PROVE", "on").lower() not in ("0", "off", "false", "no")
 
 
+def short_arn(arn: str) -> str:
+    """'automated-reasoning-policy/<id>:<version>' without the region and account, so a proof
+    receipt or a public response never carries the account id."""
+    parts = arn.split(":", 5)
+    return parts[5] if arn.startswith("arn:") and len(parts) == 6 else arn
+
+
 def config() -> dict:
     """Guardrail id and version: from the environment in production, from deployed.json locally."""
     d = json.loads(DEPLOYED.read_text()) if DEPLOYED.exists() else {}
@@ -68,7 +75,7 @@ def config() -> dict:
     else:
         return {}
     if policy:
-        cfg["policy_version"] = policy
+        cfg["policy_version"] = short_arn(policy)
     return cfg
 
 
@@ -192,7 +199,7 @@ def interpret(response: dict, definition: dict | None = None) -> Checked:
             ids.sort(key=lambda i: not (rule_vars(i, definition) & claim_vars))
             out.rules += [rule_text(i, definition) for i in ids]
             arns = [r.get("policyVersionArn") for r in d.get("contradictingRules", []) + d.get("supportingRules", [])]
-            out.policy_version = next((a for a in arns if a), out.policy_version)
+            out.policy_version = short_arn(next((a for a in arns if a), out.policy_version))
         if kind == "satisfiable":
             out.missing_facts += _nl((d.get("claimsFalseScenario") or {}).get("statements", []))
         if kind == "translationAmbiguous":

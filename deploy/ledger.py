@@ -12,7 +12,6 @@ to grant.
 
 from __future__ import annotations
 
-import json
 import sys
 from pathlib import Path
 
@@ -41,9 +40,11 @@ def main() -> int:
         "Rule": {"DefaultRetention": {"Mode": "COMPLIANCE", "Days": 1095}}})
     lock = s3.get_object_lock_configuration(Bucket=NAME)["ObjectLockConfiguration"]
     print(f"  object lock: {lock['ObjectLockEnabled']}, default {lock['Rule']['DefaultRetention']}")
-    state = json.loads(DEPLOYED.read_text()) if DEPLOYED.exists() else {}
+    from deploy import load_state
+    state = load_state()
     state["ledger_bucket"] = NAME
-    DEPLOYED.write_text(json.dumps(state, indent=2) + "\n")
+    from deploy import save_state
+    save_state(state)
     print(f"LEDGER_BUCKET={NAME}")
     return 0
 

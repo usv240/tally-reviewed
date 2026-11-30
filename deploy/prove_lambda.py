@@ -63,14 +63,16 @@ def probe(url: str) -> None:
 
 
 def main() -> int:
-    state = json.loads(DEPLOYED.read_text())
+    from deploy import load_state
+    state = load_state()
     print("== bundle")
     bundle()
     print("== deploy")
     url = deploy(state)
     print(f"  url: {url}")
     state["prove_lambda_url"] = url
-    DEPLOYED.write_text(json.dumps(state, indent=2) + "\n")
+    from deploy import save_state
+    save_state(state)
     print("== probe")
     probe(url)
     return 0

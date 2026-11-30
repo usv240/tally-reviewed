@@ -108,7 +108,8 @@ put_policy(INSTANCE_ROLE, "UseAgentCore", {
 # which one. Nothing here can create, change or delete a policy; that stays with the deploy user.
 _deployed = Path(__file__).resolve().parent.parent / "reasoning" / "deployed.json"
 if _deployed.exists():
-    _d = json.loads(_deployed.read_text())
+    from deploy import load_state
+    _d = load_state()
     guardrail_arn = _d.get("guardrail_arn")
     if guardrail_arn:
         # The guardrail carries a cross-Region profile (us.guardrail.v1:0), which Automated Reasoning
