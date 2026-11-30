@@ -37,7 +37,7 @@ times out". This build does all three.
 ### What I found when I looked
 
 On 24 October the first live deploy reported a proof-service failure as "switched off". I fixed the
-label that day (`671e3a8`). The behaviour stayed: the tool told the model to "answer as you would
+label that day (`a9664b8`). The behaviour stayed: the tool told the model to "answer as you would
 have, and say it is unchecked", and a test asserted it (`test_a_service_error_degrades_to_skipped`).
 The only safeguard was that sentence in a prompt.
 
@@ -102,7 +102,7 @@ kept out of its evidence ([`review/after/`](review/after/)). `python -m evals.re
 | REL05-BP06 Stateless services | Not Implemented, Critical | Partially Implemented, Critical |
 
 The alerting rows stay Partially Implemented because the alarm email was still unconfirmed when run 2
-looked, and there are no runbooks yet. Run 2 started at `cc77cd2`, before the model-client timeouts
+looked, and there are no runbooks yet. Run 2 started at `f7d469c`, before the model-client timeouts
 landed. One instance is an interim step, so REL05-BP06 stays Critical, and capacity planning (REL07-BP01)
 moved to High, the trade the review predicted. Across all 91 rows: 32 better (19 citing this change),
 5 worse, 5 reassessed, 49 unchanged; the full list is in [`review/diff.txt`](review/diff.txt).
